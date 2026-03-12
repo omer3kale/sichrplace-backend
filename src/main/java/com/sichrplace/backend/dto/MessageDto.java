@@ -6,7 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 
 @Data
 @NoArgsConstructor
@@ -17,17 +17,13 @@ public class MessageDto {
     private Long conversationId;
     private Long senderId;
     private String senderName;
-    private String senderImageUrl;
     private String content;
     private String messageType;
-    private Boolean readByRecipient;
-    private Instant readAt;
-    private String fileUrl;
-    private String fileName;
-    private Integer fileSize;
-    private Boolean isDeleted;
-    private Instant editedAt;
-    private Instant createdAt;
+    private String attachmentUrl;
+    private Boolean isRead;
+    private Boolean isEdited;
+    private LocalDateTime editedAt;
+    private LocalDateTime createdAt;
 
     public static MessageDto fromEntity(Message m) {
         return MessageDto.builder()
@@ -35,15 +31,11 @@ public class MessageDto {
                 .conversationId(m.getConversation().getId())
                 .senderId(m.getSender().getId())
                 .senderName(m.getSender().getFirstName() + " " + m.getSender().getLastName())
-                .senderImageUrl(m.getSender().getProfileImageUrl())
-                .content(m.getIsDeleted() ? "[Message deleted]" : m.getContent())
+                .content(m.getContent())
                 .messageType(m.getMessageType().name())
-                .readByRecipient(m.getReadByRecipient())
-                .readAt(m.getReadAt())
-                .fileUrl(m.getIsDeleted() ? null : m.getFileUrl())
-                .fileName(m.getIsDeleted() ? null : m.getFileName())
-                .fileSize(m.getFileSize())
-                .isDeleted(m.getIsDeleted())
+                .attachmentUrl(m.getAttachmentUrl())
+                .isRead(m.getIsRead())
+                .isEdited(m.getIsEdited())
                 .editedAt(m.getEditedAt())
                 .createdAt(m.getCreatedAt())
                 .build();

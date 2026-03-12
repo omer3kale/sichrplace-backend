@@ -11,6 +11,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
+
+import java.util.List;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -60,17 +62,17 @@ public class AdminController {
         return ResponseEntity.ok(adminService.updateUserStatus(getCurrentUserId(), userId, request));
     }
 
-    @GetMapping("/reviews/pending")
-    @Operation(summary = "Get pending reviews for moderation")
-    public ResponseEntity<Page<ReviewDto>> getPendingReviews(Pageable pageable) {
-        return ResponseEntity.ok(reviewService.getPendingReviews(pageable));
+    @GetMapping("/reviews/unpublished")
+    @Operation(summary = "Get unpublished reviews for moderation")
+    public ResponseEntity<List<ReviewDto>> getUnpublishedReviews() {
+        return ResponseEntity.ok(reviewService.getUnpublishedReviews());
     }
 
-    @PostMapping("/reviews/{reviewId}/moderate")
-    @Operation(summary = "Approve or reject a review")
+    @PutMapping("/reviews/{reviewId}/moderate")
+    @Operation(summary = "Toggle review published status")
     public ResponseEntity<ReviewDto> moderateReview(
             @PathVariable Long reviewId,
             @Valid @RequestBody ModerateReviewRequest request) {
-        return ResponseEntity.ok(reviewService.moderateReview(getCurrentUserId(), reviewId, request));
+        return ResponseEntity.ok(reviewService.moderateReview(reviewId, request));
     }
 }

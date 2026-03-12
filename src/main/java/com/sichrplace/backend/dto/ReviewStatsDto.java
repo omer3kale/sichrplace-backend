@@ -13,9 +13,11 @@ public class ReviewStatsDto {
     private Long apartmentId;
     private Double averageRating;
     private Integer totalReviews;
-    private Double averageLandlordRating;
-    private Double averageLocationRating;
-    private Double averageValueRating;
+    private Double averageCleanliness;
+    private Double averageAccuracy;
+    private Double averageCommunication;
+    private Double averageLocation;
+    private Double averageValueForMoney;
     private Integer fiveStarCount;
     private Integer fourStarCount;
     private Integer threeStarCount;

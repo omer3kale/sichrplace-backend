@@ -34,7 +34,7 @@ public class ConversationController {
 
     @PostMapping
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Create or get existing conversation")
+    @Operation(summary = "Create or get existing conversation for a tenant-landlord-apartment triple")
     public ResponseEntity<ConversationDto> createOrGet(
             @Valid @RequestBody CreateConversationRequest request) {
         ConversationDto dto = conversationService.createOrGetConversation(getCurrentUserId(), request);
@@ -83,19 +83,11 @@ public class ConversationController {
         if (content == null || content.isBlank()) {
             throw new IllegalArgumentException("Message content must not be blank");
         }
-        if (content.length() > 5000) {
-            throw new IllegalArgumentException("Message content must not exceed 5000 characters");
+        if (content.length() > 2000) {
+            throw new IllegalArgumentException("Message content must not exceed 2000 characters");
         }
         return ResponseEntity.ok(
                 conversationService.editMessage(getCurrentUserId(), messageId, content));
-    }
-
-    @DeleteMapping("/messages/{messageId}")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Soft delete a message")
-    public ResponseEntity<Void> deleteMessage(@PathVariable Long messageId) {
-        conversationService.deleteMessage(getCurrentUserId(), messageId);
-        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{conversationId}/read")

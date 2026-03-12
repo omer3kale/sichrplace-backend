@@ -14,25 +14,26 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
 
     @Query("SELECT m FROM Message m WHERE m.conversation.id = :conversationId " +
             "ORDER BY m.createdAt ASC")
-    Page<Message> findByConversationId(@Param("conversationId") Long conversationId, Pageable pageable);
+    Page<Message> findByConversationIdOrderByCreatedAtAsc(
+            @Param("conversationId") Long conversationId, Pageable pageable);
 
     @Query("SELECT COUNT(m) FROM Message m WHERE " +
             "m.conversation.id = :conversationId AND " +
-            "m.sender.id != :userId AND m.readByRecipient = false AND m.isDeleted = false")
+            "m.sender.id != :userId AND m.isRead = false")
     long countUnreadByConversation(
             @Param("conversationId") Long conversationId,
             @Param("userId") Long userId);
 
     @Query("SELECT COUNT(m) FROM Message m WHERE " +
             "m.conversation.id IN (SELECT c.id FROM Conversation c WHERE " +
-            "c.participant1.id = :userId OR c.participant2.id = :userId) AND " +
-            "m.sender.id != :userId AND m.readByRecipient = false AND m.isDeleted = false")
+            "c.tenant.id = :userId OR c.landlord.id = :userId) AND " +
+            "m.sender.id != :userId AND m.isRead = false")
     long countTotalUnread(@Param("userId") Long userId);
 
     @Modifying
-    @Query("UPDATE Message m SET m.readByRecipient = true WHERE " +
+    @Query("UPDATE Message m SET m.isRead = true WHERE " +
             "m.conversation.id = :conversationId AND " +
-            "m.sender.id != :userId AND m.readByRecipient = false")
+            "m.sender.id != :userId AND m.isRead = false")
     int markAsReadByConversation(
             @Param("conversationId") Long conversationId,
             @Param("userId") Long userId);

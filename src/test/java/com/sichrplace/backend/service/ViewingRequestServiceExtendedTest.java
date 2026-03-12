@@ -19,7 +19,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.Instant;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
@@ -57,7 +57,7 @@ class ViewingRequestServiceExtendedTest {
         landlord = User.builder()
                 .id(1L)
                 .email("landlord@example.com")
-                .password("hashed")
+                .passwordHash("hashed")
                 .firstName("Land")
                 .lastName("Lord")
                 .role(User.UserRole.LANDLORD)
@@ -67,7 +67,7 @@ class ViewingRequestServiceExtendedTest {
         tenant = User.builder()
                 .id(2L)
                 .email("tenant@example.com")
-                .password("hashed")
+                .passwordHash("hashed")
                 .firstName("Ten")
                 .lastName("Ant")
                 .role(User.UserRole.TENANT)
@@ -78,7 +78,13 @@ class ViewingRequestServiceExtendedTest {
                 .id(100L)
                 .owner(landlord)
                 .title("Test Apartment")
+                .streetName("Teststraße").houseNumber("1").postalCode("10115").country("DE")
                 .city("Berlin")
+                .rooms(2).size(new BigDecimal("50"))
+                .coldRent(new BigDecimal("500")).warmUtilities(BigDecimal.ZERO)
+                .coldUtilities(BigDecimal.ZERO).totalRent(new BigDecimal("500"))
+                .deposit(BigDecimal.ZERO)
+                .availableFromAt(java.time.Instant.now())
                 .status(Apartment.ApartmentStatus.AVAILABLE)
                 .build();
 
@@ -89,7 +95,7 @@ class ViewingRequestServiceExtendedTest {
                 .proposedDateTime(LocalDateTime.of(2025, 7, 1, 14, 0))
                 .status(ViewingRequest.ViewingStatus.CONFIRMED)
                 .confirmedDateTime(LocalDateTime.of(2025, 7, 1, 14, 0))
-                .createdAt(Instant.now().minusSeconds(7200))
+                .createdAt(LocalDateTime.now().minusHours(2))
                 .build();
     }
 
@@ -220,7 +226,7 @@ class ViewingRequestServiceExtendedTest {
             when(viewingRequestRepository.countByTenantIdAndStatus(eq(2L), any())).thenReturn(1L);
 
             // Create a transition: PENDING→CONFIRMED that took 2 hours
-            Instant createdAt = Instant.now().minus(4, java.time.temporal.ChronoUnit.HOURS);
+            LocalDateTime createdAt = LocalDateTime.now().minusHours(4);
             ViewingRequest vr = ViewingRequest.builder()
                     .id(60L)
                     .tenant(tenant)

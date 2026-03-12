@@ -6,25 +6,23 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "apartment_reviews",
-        uniqueConstraints = @UniqueConstraint(
-                name = "uq_apartment_reviewer",
-                columnNames = {"apartment_id", "reviewer_id"}),
+@Table(name = "reviews",
         indexes = {
-                @Index(name = "idx_review_apartment", columnList = "apartment_id"),
-                @Index(name = "idx_review_reviewer", columnList = "reviewer_id"),
-                @Index(name = "idx_review_status", columnList = "status"),
-                @Index(name = "idx_review_created_at", columnList = "created_at")
+                @Index(name = "idx_review_apartment_id", columnList = "apartment_id"),
+                @Index(name = "idx_review_reviewer_id", columnList = "reviewer_id"),
+                @Index(name = "idx_review_booking_id", columnList = "booking_id"),
+                @Index(name = "idx_review_is_published", columnList = "is_published"),
+                @Index(name = "idx_review_created", columnList = "created_at")
         })
 @EntityListeners(AuditingEntityListener.class)
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class ApartmentReview {
+public class Review {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -38,56 +36,43 @@ public class ApartmentReview {
     @JoinColumn(name = "reviewer_id", nullable = false)
     private User reviewer;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "booking_id")
+    private BookingApplication booking;
+
     @Column(nullable = false)
     private Integer rating;
 
-    @Column(nullable = false, length = 255)
+    @Column(length = 200)
     private String title;
 
-    @Column(columnDefinition = "TEXT", nullable = false)
-    private String comment;
+    @Column(length = 2000)
+    private String content;
 
-    @Column(columnDefinition = "TEXT")
-    private String pros;
+    private Integer cleanliness;
 
-    @Column(columnDefinition = "TEXT")
-    private String cons;
+    private Integer accuracy;
 
-    @Column(name = "would_recommend")
-    private Boolean wouldRecommend;
+    private Integer communication;
 
-    @Column(name = "landlord_rating")
-    private Integer landlordRating;
+    private Integer location;
 
-    @Column(name = "location_rating")
-    private Integer locationRating;
+    @Column(name = "value_for_money")
+    private Integer valueForMoney;
 
-    @Column(name = "value_rating")
-    private Integer valueRating;
+    @Builder.Default
+    @Column(name = "is_published", nullable = false)
+    private Boolean isPublished = true;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private ReviewStatus status;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "moderated_by")
-    private User moderatedBy;
-
-    @Column(name = "moderated_at")
-    private Instant moderatedAt;
-
-    @Column(name = "moderation_notes", columnDefinition = "TEXT")
-    private String moderationNotes;
+    @Builder.Default
+    @Column(name = "is_verified_tenant", nullable = false)
+    private Boolean isVerifiedTenant = false;
 
     @CreatedDate
-    @Column(name = "created_at", updatable = false)
-    private Instant createdAt;
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
 
     @LastModifiedDate
-    @Column(name = "updated_at")
-    private Instant updatedAt;
-
-    public enum ReviewStatus {
-        PENDING, APPROVED, REJECTED
-    }
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
 }

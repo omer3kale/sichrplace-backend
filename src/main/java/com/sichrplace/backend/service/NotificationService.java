@@ -2,23 +2,17 @@ package com.sichrplace.backend.service;
 
 import com.sichrplace.backend.dto.NotificationDto;
 import com.sichrplace.backend.model.Notification;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+
+import java.util.List;
 
 public interface NotificationService {
 
-    NotificationDto createNotification(Long userId, Notification.NotificationType type,
-                                       String title, String message,
-                                       Notification.NotificationPriority priority,
-                                       String actionUrl);
+    NotificationDto createNotification(Long recipientId, Notification.NotificationType type,
+                                       String title, String message, String actionUrl);
 
-    Page<NotificationDto> getUserNotifications(Long userId, Pageable pageable);
+    NotificationDto markAsRead(Long notificationId, Long userId);
 
-    Page<NotificationDto> getUnreadNotifications(Long userId, Pageable pageable);
-
-    NotificationDto markAsRead(Long userId, Long notificationId);
-
-    int markAllAsRead(Long userId);
+    List<NotificationDto> getNotificationsForUser(Long userId);
 
     long getUnreadCount(Long userId);
 }

@@ -5,14 +5,13 @@ import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "notifications", indexes = {
-        @Index(name = "idx_notif_user", columnList = "user_id"),
-        @Index(name = "idx_notif_read_at", columnList = "read_at"),
-        @Index(name = "idx_notif_type", columnList = "type"),
-        @Index(name = "idx_notif_created_at", columnList = "created_at")
+        @Index(name = "idx_notification_recipient", columnList = "recipient_id"),
+        @Index(name = "idx_notification_is_read", columnList = "is_read"),
+        @Index(name = "idx_notification_created_at", columnList = "created_at")
 })
 @EntityListeners(AuditingEntityListener.class)
 @Data
@@ -26,64 +25,44 @@ public class Notification {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+    @JoinColumn(name = "recipient_id", nullable = false)
+    private User recipient;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 50)
-    private NotificationType type;
-
-    @Column(nullable = false)
+    @Column(name = "title", length = 200, nullable = false)
     private String title;
 
-    @Column(columnDefinition = "TEXT")
+    @Column(name = "message", length = 500, nullable = false)
     private String message;
 
-    @Column(name = "related_entity_type", length = 50)
-    private String relatedEntityType;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "notification_type", length = 50, nullable = false)
+    private NotificationType notificationType;
 
-    @Column(name = "related_entity_id")
-    private Long relatedEntityId;
-
-    @Column(name = "read_at")
-    private Instant readAt;
-
-    @Column(name = "action_url")
+    @Column(name = "action_url", length = 2048)
     private String actionUrl;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(name = "is_read", nullable = false)
     @Builder.Default
-    private NotificationPriority priority = NotificationPriority.NORMAL;
+    private Boolean isRead = false;
+
+    @Column(name = "read_at")
+    private LocalDateTime readAt;
 
     @CreatedDate
-    @Column(name = "created_at", updatable = false)
-    private Instant createdAt;
-
-    @Column(name = "expires_at")
-    private Instant expiresAt;
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
 
     public enum NotificationType {
-        VIEWING_REQUEST,
+        VIEWING_REQUEST_RECEIVED,
         VIEWING_APPROVED,
         VIEWING_REJECTED,
-        NEW_MESSAGE,
-        FAVORITE_APARTMENT_UPDATED,
-        REVIEW_SUBMITTED,
+        BOOKING_APPROVED,
+        BOOKING_REJECTED,
+        PAYMENT_RECEIVED,
+        MESSAGE_RECEIVED,
+        FAVORITE_UPDATED,
         REVIEW_MODERATED,
-        SAVED_SEARCH_ALERT,
-        SYSTEM_ANNOUNCEMENT,
-        BOOKING_CONFIRMED,
-        BOOKING_CANCELLED,
-        PAYMENT_SUCCESS,
-        PAYMENT_FAILED,
-        APARTMENT_APPROVED,
-        APARTMENT_REJECTED,
-        GDPR_REQUEST_COMPLETED,
-        ACCOUNT_UPDATE
-    }
-
-    public enum NotificationPriority {
-        LOW, NORMAL, HIGH, URGENT
+        ACCOUNT_UPDATE,
+        SYSTEM_ANNOUNCEMENT
     }
 }

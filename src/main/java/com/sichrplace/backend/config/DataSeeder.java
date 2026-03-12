@@ -42,9 +42,11 @@ public class DataSeeder implements CommandLineRunner {
     private final ViewingRequestRepository viewingRequestRepository;
     private final ViewingRequestTransitionRepository transitionRepository;
     private final SavedSearchRepository savedSearchRepository;
-    private final ApartmentReviewRepository apartmentReviewRepository;
-    private final UserFavoriteRepository userFavoriteRepository;
+    private final ReviewRepository reviewRepository;
+    private final FavoriteRepository favoriteRepository;
     private final NotificationRepository notificationRepository;
+    private final BookingApplicationRepository bookingApplicationRepository;
+    private final PaymentRepository paymentRepository;
     private final PasswordEncoder passwordEncoder;
 
     /** Shared password for every seed account. */
@@ -63,69 +65,57 @@ public class DataSeeder implements CommandLineRunner {
         String encodedPw = passwordEncoder.encode(SEED_PASSWORD);
 
         User admin = userRepository.save(User.builder()
-                .email("admin@sichrplace.com").password(encodedPw)
+                .email("admin@sichrplace.com").passwordHash(encodedPw)
                 .firstName("Admin").lastName("SichrPlace")
                 .bio("Platform administrator for SichrPlace.")
                 .role(User.UserRole.ADMIN).emailVerified(true)
-                .city("Aachen").country("Germany")
-                .isActive(true).gdprConsent(true)
-                .gdprConsentDate(Instant.parse("2025-09-01T00:00:00Z"))
-                .marketingConsent(false).build());
+                .city("Aachen").country("DE")
+                .isActive(true).build());
 
         User alice = userRepository.save(User.builder()
-                .email("alice.tutor@rwth-aachen.de").password(encodedPw)
+                .email("alice.tutor@rwth-aachen.de").passwordHash(encodedPw)
                 .firstName("Alice").lastName("Schmidt")
                 .bio("SE tutor at RWTH Aachen. Rents two apartments near the university.")
                 .phone("+49 241 555 0001")
                 .role(User.UserRole.LANDLORD).emailVerified(true)
-                .city("Aachen").country("Germany")
-                .isActive(true).gdprConsent(true)
-                .gdprConsentDate(Instant.parse("2025-09-15T10:00:00Z"))
-                .marketingConsent(false).build());
+                .city("Aachen").country("DE")
+                .isActive(true).build());
 
         User bob = userRepository.save(User.builder()
-                .email("bob.landlord@gmail.com").password(encodedPw)
+                .email("bob.landlord@gmail.com").passwordHash(encodedPw)
                 .firstName("Bob").lastName("Mueller")
                 .bio("Private landlord offering student housing in Aachen city centre.")
                 .phone("+49 241 555 0002")
                 .role(User.UserRole.LANDLORD).emailVerified(true)
-                .city("Aachen").country("Germany")
-                .isActive(true).gdprConsent(true)
-                .gdprConsentDate(Instant.parse("2025-10-01T08:00:00Z"))
-                .marketingConsent(false).build());
+                .city("Aachen").country("DE")
+                .isActive(true).build());
 
         User charlie = userRepository.save(User.builder()
-                .email("charlie.student@rwth-aachen.de").password(encodedPw)
+                .email("charlie.student@rwth-aachen.de").passwordHash(encodedPw)
                 .firstName("Charlie").lastName("Weber")
                 .bio("MSc Informatik student at RWTH, looking for a flat near campus.")
                 .phone("+49 176 555 1001")
                 .role(User.UserRole.TENANT).emailVerified(true)
-                .city("Aachen").country("Germany")
-                .isActive(true).gdprConsent(true)
-                .gdprConsentDate(Instant.parse("2025-10-05T14:00:00Z"))
-                .marketingConsent(true).build());
+                .city("Aachen").country("DE")
+                .isActive(true).build());
 
         User diana = userRepository.save(User.builder()
-                .email("diana.student@rwth-aachen.de").password(encodedPw)
+                .email("diana.student@rwth-aachen.de").passwordHash(encodedPw)
                 .firstName("Diana").lastName("Fischer")
                 .bio("BSc SE student starting her thesis. Searching for a quiet WG-Zimmer.")
                 .phone("+49 176 555 1002")
                 .role(User.UserRole.TENANT).emailVerified(true)
-                .city("Aachen").country("Germany")
-                .isActive(true).gdprConsent(true)
-                .gdprConsentDate(Instant.parse("2025-10-06T09:30:00Z"))
-                .marketingConsent(false).build());
+                .city("Aachen").country("DE")
+                .isActive(true).build());
 
         User erik = userRepository.save(User.builder()
-                .email("erik.student@rwth-aachen.de").password(encodedPw)
+                .email("erik.student@rwth-aachen.de").passwordHash(encodedPw)
                 .firstName("Erik").lastName("Braun")
                 .bio("Erasmus exchange student from Sweden, here for two semesters.")
                 .phone("+49 176 555 1003")
                 .role(User.UserRole.TENANT).emailVerified(false)
-                .city("Aachen").country("Germany")
-                .isActive(true).gdprConsent(true)
-                .gdprConsentDate(Instant.parse("2025-10-10T16:00:00Z"))
-                .marketingConsent(true).build());
+                .city("Aachen").country("DE")
+                .isActive(true).build());
 
         log.info("  ✓ 6 users created");
 
@@ -134,56 +124,64 @@ public class DataSeeder implements CommandLineRunner {
                 .owner(alice).title("Gemütliche 2-Zimmer-Wohnung am Ponttor")
                 .description("Helle, renovierte Wohnung direkt am Ponttor, 5 Min. zur RWTH. "
                         + "Einbauküche, Holzdielen, ruhiger Innenhof.")
-                .city("Aachen").district("Ponttor").address("Pontstraße 42")
-                .latitude(50.7780).longitude(6.0780)
-                .monthlyRent(new BigDecimal("620.00")).depositAmount(new BigDecimal("1240.00"))
-                .sizeSquareMeters(55.0).numberOfBedrooms(2).numberOfBathrooms(1)
-                .furnished(true).petFriendly(false).hasParking(false).hasElevator(true).hasBalcony(true)
-                .amenities("WiFi, Waschmaschine, Einbauküche, Keller")
-                .availableFrom(LocalDate.of(2026, 4, 1))
-                .status(Apartment.ApartmentStatus.AVAILABLE)
-                .numberOfViews(87L).averageRating(4.5).reviewCount(2).build());
+                .streetName("Pontstraße").houseNumber("42")
+                .city("Aachen").postalCode("52062").stateName("Nordrhein-Westfalen").country("DE")
+                .coldRent(new BigDecimal("520.00")).warmUtilities(new BigDecimal("60.00"))
+                .coldUtilities(new BigDecimal("40.00")).totalRent(new BigDecimal("620.00"))
+                .deposit(new BigDecimal("1560.00"))
+                .rooms(2).size(new BigDecimal("55.00")).floor(2).totalFloors(4)
+                .furnished(true).petsAllowed(false).parkingAvailable(false)
+                .elevator(true).balcony(true)
+                .utilities("[\"WiFi\",\"Waschmaschine\",\"Einbauküche\",\"Keller\"]")
+                .availableFromAt(Instant.parse("2026-04-01T00:00:00Z"))
+                .status(Apartment.ApartmentStatus.AVAILABLE).build());
 
         Apartment lousberg = apartmentRepository.save(Apartment.builder()
                 .owner(alice).title("Helles Studio am Lousberg")
                 .description("Kompaktes Apartment mit Blick über Aachen. Ideal für Einzelpersonen. Möbliert.")
-                .city("Aachen").district("Lousberg").address("Lousbergstraße 18")
-                .latitude(50.7850).longitude(6.0720)
-                .monthlyRent(new BigDecimal("450.00")).depositAmount(new BigDecimal("900.00"))
-                .sizeSquareMeters(28.0).numberOfBedrooms(1).numberOfBathrooms(1)
-                .furnished(true).petFriendly(false).hasParking(true).hasElevator(false).hasBalcony(false)
-                .amenities("WiFi, Möbliert, Stellplatz, Keller")
-                .availableFrom(LocalDate.of(2026, 3, 1))
-                .status(Apartment.ApartmentStatus.AVAILABLE)
-                .numberOfViews(54L).averageRating(4.0).reviewCount(1).build());
+                .streetName("Lousbergstraße").houseNumber("18")
+                .city("Aachen").postalCode("52064").stateName("Nordrhein-Westfalen").country("DE")
+                .coldRent(new BigDecimal("350.00")).warmUtilities(new BigDecimal("60.00"))
+                .coldUtilities(new BigDecimal("40.00")).totalRent(new BigDecimal("450.00"))
+                .deposit(new BigDecimal("1050.00"))
+                .rooms(1).size(new BigDecimal("28.00")).floor(3).totalFloors(5)
+                .furnished(true).petsAllowed(false).parkingAvailable(true)
+                .elevator(false).balcony(false)
+                .utilities("[\"WiFi\",\"Möbliert\",\"Stellplatz\",\"Keller\"]")
+                .availableFromAt(Instant.parse("2026-03-01T00:00:00Z"))
+                .status(Apartment.ApartmentStatus.AVAILABLE).build());
 
         Apartment wgZimmer = apartmentRepository.save(Apartment.builder()
                 .owner(bob).title("WG-Zimmer nahe RWTH Informatikzentrum")
                 .description("Zimmer in einer 3er-WG, nur 3 Gehminuten vom Informatikzentrum. "
                         + "Großes Wohnzimmer wird geteilt. Waschmaschine im Keller.")
-                .city("Aachen").district("Hörn").address("Ahornstraße 17")
-                .latitude(50.7795).longitude(6.0610)
-                .monthlyRent(new BigDecimal("380.00")).depositAmount(new BigDecimal("760.00"))
-                .sizeSquareMeters(16.0).numberOfBedrooms(1).numberOfBathrooms(1)
-                .furnished(false).petFriendly(true).hasParking(false).hasElevator(false).hasBalcony(false)
-                .amenities("WiFi, Gemeinschaftsküche, Waschmaschine")
-                .availableFrom(LocalDate.of(2026, 2, 15))
-                .status(Apartment.ApartmentStatus.AVAILABLE)
-                .numberOfViews(112L).averageRating(3.8).reviewCount(3).build());
+                .streetName("Ahornstraße").houseNumber("17")
+                .city("Aachen").postalCode("52074").stateName("Nordrhein-Westfalen").country("DE")
+                .coldRent(new BigDecimal("300.00")).warmUtilities(new BigDecimal("50.00"))
+                .coldUtilities(new BigDecimal("30.00")).totalRent(new BigDecimal("380.00"))
+                .deposit(new BigDecimal("900.00"))
+                .rooms(1).size(new BigDecimal("16.00")).floor(1).totalFloors(3)
+                .furnished(false).petsAllowed(true).parkingAvailable(false)
+                .elevator(false).balcony(false)
+                .utilities("[\"WiFi\",\"Gemeinschaftsküche\",\"Waschmaschine\"]")
+                .availableFromAt(Instant.parse("2026-02-15T00:00:00Z"))
+                .status(Apartment.ApartmentStatus.AVAILABLE).build());
 
         Apartment mitte = apartmentRepository.save(Apartment.builder()
                 .owner(bob).title("Moderne 1-Zimmer-Wohnung Aachen Mitte")
                 .description("Neubau-Apartment im Stadtzentrum, barrierefrei. "
                         + "Fußbodenheizung, Einbauküche, TG-Stellplatz optional.")
-                .city("Aachen").district("Mitte").address("Markt 5")
-                .latitude(50.7753).longitude(6.0839)
-                .monthlyRent(new BigDecimal("720.00")).depositAmount(new BigDecimal("1440.00"))
-                .sizeSquareMeters(38.0).numberOfBedrooms(1).numberOfBathrooms(1)
-                .furnished(true).petFriendly(false).hasParking(true).hasElevator(true).hasBalcony(true)
-                .amenities("WiFi, Einbauküche, Fußbodenheizung, Tiefgarage, Balkon")
-                .availableFrom(LocalDate.of(2026, 5, 1))
-                .status(Apartment.ApartmentStatus.PENDING)
-                .numberOfViews(23L).averageRating(null).reviewCount(0).build());
+                .streetName("Markt").houseNumber("5")
+                .city("Aachen").postalCode("52062").stateName("Nordrhein-Westfalen").country("DE")
+                .coldRent(new BigDecimal("580.00")).warmUtilities(new BigDecimal("80.00"))
+                .coldUtilities(new BigDecimal("60.00")).totalRent(new BigDecimal("720.00"))
+                .deposit(new BigDecimal("1740.00"))
+                .rooms(1).size(new BigDecimal("38.00")).floor(4).totalFloors(6)
+                .furnished(true).petsAllowed(false).parkingAvailable(true)
+                .elevator(true).balcony(true).wheelchairAccessible(true)
+                .utilities("[\"WiFi\",\"Einbauküche\",\"Fußbodenheizung\",\"Tiefgarage\",\"Balkon\"]")
+                .availableFromAt(Instant.parse("2026-05-01T00:00:00Z"))
+                .status(Apartment.ApartmentStatus.PENDING).build());
 
         log.info("  ✓ 4 apartments created");
 
@@ -210,51 +208,59 @@ public class DataSeeder implements CommandLineRunner {
 
         // ── Conversations ────────────────────────────────────────────
         Conversation conv1 = conversationRepository.save(Conversation.builder()
-                .apartment(ponttor).participant1(charlie).participant2(alice)
-                .lastMessageAt(Instant.parse("2025-11-12T15:45:00Z")).build());
+                .apartment(ponttor).tenant(charlie).landlord(alice)
+                .lastMessageAt(LocalDateTime.of(2025, 11, 12, 15, 45)).build());
 
         Conversation conv2 = conversationRepository.save(Conversation.builder()
-                .apartment(wgZimmer).participant1(diana).participant2(bob)
-                .lastMessageAt(Instant.parse("2025-11-15T18:20:00Z")).build());
+                .apartment(wgZimmer).tenant(diana).landlord(bob)
+                .lastMessageAt(LocalDateTime.of(2025, 11, 15, 18, 20)).build());
 
         Conversation conv3 = conversationRepository.save(Conversation.builder()
-                .apartment(lousberg).participant1(erik).participant2(alice)
-                .lastMessageAt(Instant.parse("2025-11-18T20:10:00Z")).build());
+                .apartment(lousberg).tenant(erik).landlord(alice)
+                .lastMessageAt(LocalDateTime.of(2025, 11, 18, 20, 10)).build());
 
         log.info("  ✓ 3 conversations created");
 
         // ── Messages ─────────────────────────────────────────────────
         // Conv 1: Charlie ↔ Alice
         saveMsg(conv1, charlie, "Hallo Frau Schmidt, ist die Wohnung am Ponttor noch verfügbar? Ich studiere Informatik an der RWTH und suche ab April.",
-                true, "2025-11-10T11:00:00Z", "2025-11-10T10:00:00Z");
+                true);
         saveMsg(conv1, alice, "Hallo Charlie! Ja, die Wohnung ist noch frei. Möchtest du einen Besichtigungstermin vereinbaren?",
-                true, "2025-11-10T14:30:00Z", "2025-11-10T11:15:00Z");
+                true);
         saveMsg(conv1, charlie, "Sehr gerne! Passt Samstag um 14 Uhr?",
-                true, "2025-11-11T09:00:00Z", "2025-11-10T14:45:00Z");
+                true);
         saveMsg(conv1, alice, "Perfekt, Samstag 14 Uhr passt mir. Bis dann!",
-                true, "2025-11-12T10:00:00Z", "2025-11-11T09:30:00Z");
+                true);
         saveMsg(conv1, charlie, "Danke! Ich freue mich. Muss ich etwas mitbringen?",
-                false, null, "2025-11-12T15:45:00Z");
+                false);
 
         // Conv 2: Diana ↔ Bob
         saveMsg(conv2, diana, "Hi Bob, ich interessiere mich für das WG-Zimmer in der Ahornstraße. Wie ist die WG-Atmosphäre?",
-                true, "2025-11-13T10:00:00Z", "2025-11-13T08:30:00Z");
+                true);
         saveMsg(conv2, bob, "Hi Diana! Die WG ist super – zwei Informatik-Studenten, sehr ruhig unter der Woche, am Wochenende wird auch mal gekocht. Komm gerne vorbei!",
-                true, "2025-11-14T12:00:00Z", "2025-11-13T10:45:00Z");
+                true);
         saveMsg(conv2, diana, "Das klingt toll! Kann ich Mittwoch Nachmittag kommen?",
-                true, "2025-11-15T08:00:00Z", "2025-11-14T14:00:00Z");
+                true);
         saveMsg(conv2, bob, "Mittwoch 15 Uhr? Die anderen Mitbewohner sind dann auch da.",
-                false, null, "2025-11-15T18:20:00Z");
+                false);
 
         // Conv 3: Erik ↔ Alice
         saveMsg(conv3, erik, "Hello! I am an Erasmus student from Sweden. Is the studio at Lousberg available for two semesters starting March?",
-                true, "2025-11-16T14:00:00Z", "2025-11-16T12:00:00Z");
+                true);
         saveMsg(conv3, alice, "Hi Erik, welcome to Aachen! Yes, the studio is available from March. The minimum lease is 6 months, so two semesters works perfectly.",
-                true, "2025-11-17T09:00:00Z", "2025-11-16T18:30:00Z");
+                true);
         saveMsg(conv3, erik, "Great! Can I schedule a viewing this weekend?",
-                false, null, "2025-11-18T20:10:00Z");
+                false);
 
-        log.info("  ✓ 12 messages created");
+        // FILE message example
+        messageRepository.save(Message.builder()
+                .conversation(conv1).sender(charlie)
+                .content("Hier ist mein Studentenausweis.")
+                .messageType(Message.MessageType.FILE)
+                .attachmentUrl("https://docs.sichrplace.de/ausweis-charlie.pdf")
+                .isRead(true).build());
+
+        log.info("  ✓ 13 messages created");
 
         // ── Viewing Requests ─────────────────────────────────────────
         ViewingRequest vr1 = viewingRequestRepository.save(ViewingRequest.builder()
@@ -309,124 +315,191 @@ public class DataSeeder implements CommandLineRunner {
 
         log.info("  ✓ 4 viewing request transitions created");
 
+        // ── Booking Applications (Mietanfragen) ─────────────────────
+        BookingApplication bookingCharlie = bookingApplicationRepository.save(BookingApplication.builder()
+                .apartment(ponttor).tenant(charlie)
+                .preferredMoveInDate(LocalDate.of(2026, 1, 1))
+                .preferredMoveOutDate(LocalDate.of(2027, 12, 31))
+                .reason("Ich studiere ab Januar an der RWTH und suche eine ruhige Wohnung in der Nähe.")
+                .habits("Nichtraucher, keine Haustiere, ruhig")
+                .occupation("Student – RWTH Aachen, Informatik")
+                .monthlyIncome(new BigDecimal("950.00"))
+                .netMonthlyIncome(new BigDecimal("950.00"))
+                .payer("PARENTS")
+                .documentUrls("[\"https://docs.sichrplace.de/schufa-charlie.pdf\"]")
+                .status(BookingApplication.BookingApplicationStatus.SUBMITTED)
+                .build());
+
+        BookingApplication bookingDiana = bookingApplicationRepository.save(BookingApplication.builder()
+                .apartment(wgZimmer).tenant(diana)
+                .preferredMoveInDate(LocalDate.of(2026, 2, 1))
+                .reason("Suche ein WG-Zimmer für mein Praxissemester in Aachen.")
+                .habits("Gesellig, koche gerne, Frühaufsteherin")
+                .occupation("Studentin – FH Aachen, Wirtschaftsingenieurwesen")
+                .monthlyIncome(new BigDecimal("1200.00"))
+                .netMonthlyIncome(new BigDecimal("1050.00"))
+                .payer("SELF")
+                .documentUrls("[]")
+                .status(BookingApplication.BookingApplicationStatus.UNDER_REVIEW)
+                .screeningStatus(BookingApplication.ScreeningStatus.PENDING)
+                .affordabilityRatio(new BigDecimal("0.3810"))
+                .build());
+
+        BookingApplication bookingErik = bookingApplicationRepository.save(BookingApplication.builder()
+                .apartment(lousberg).tenant(erik)
+                .preferredMoveInDate(LocalDate.of(2026, 3, 15))
+                .preferredMoveOutDate(LocalDate.of(2026, 9, 15))
+                .reason("6-month exchange semester at RWTH.")
+                .habits("Non-smoker, tidy, quiet")
+                .occupation("Exchange student – TU Munich → RWTH Aachen")
+                .monthlyIncome(new BigDecimal("800.00"))
+                .netMonthlyIncome(new BigDecimal("800.00"))
+                .payer("EMPLOYER")
+                .documentUrls("[\"https://docs.sichrplace.de/enrollment-erik.pdf\",\"https://docs.sichrplace.de/schufa-erik.pdf\"]")
+                .status(BookingApplication.BookingApplicationStatus.APPROVED)
+                .screeningStatus(BookingApplication.ScreeningStatus.PASSED)
+                .screeningScore(85)
+                .screeningUpdatedAt(LocalDateTime.of(2026, 1, 20, 14, 30))
+                .affordabilityRatio(new BigDecimal("0.6250"))
+                .reviewedAt(LocalDateTime.of(2026, 1, 22, 10, 0))
+                .build());
+
+        log.info("  ✓ 3 booking applications created");
+
+        // ── Payments (Zahlungen) ─────────────────────────────────────
+        // Erik's APPROVED booking → Kaution (deposit) – completed via Stripe
+        paymentRepository.save(Payment.builder()
+                .booking(bookingErik).payer(erik)
+                .grossAmount(new BigDecimal("1000.00"))
+                .netAmount(new BigDecimal("971.00"))   // 1000 − 2.9 % platform fee
+                .currency("EUR")
+                .paymentType(Payment.PaymentType.DEPOSIT)
+                .paymentMethod(Payment.PaymentMethod.STRIPE)
+                .stripePaymentIntentId("pi_seed_erik_deposit")
+                .transactionId("txn_seed_erik_deposit")
+                .status(Payment.PaymentStatus.COMPLETED)
+                .paidAt(LocalDateTime.of(2026, 2, 1, 9, 15))
+                .build());
+
+        // Erik's APPROVED booking → first month's rent – processing via PayPal
+        paymentRepository.save(Payment.builder()
+                .booking(bookingErik).payer(erik)
+                .grossAmount(new BigDecimal("500.00"))
+                .netAmount(new BigDecimal("485.50"))   // 500 − 2.9 % platform fee
+                .currency("EUR")
+                .paymentType(Payment.PaymentType.FIRST_MONTH_RENT)
+                .paymentMethod(Payment.PaymentMethod.PAYPAL)
+                .paypalOrderId("pp_seed_erik_rent")
+                .status(Payment.PaymentStatus.PROCESSING)
+                .build());
+
+        log.info("  ✓ 2 payments created");
+
         // ── Saved Searches ───────────────────────────────────────────
         savedSearchRepository.save(SavedSearch.builder()
                 .user(charlie).name("Ponttor unter 650€")
-                .filterJson("{\"city\":\"Aachen\",\"district\":\"Ponttor\",\"maxRent\":650,\"furnished\":true}")
+                .filterJson("{\"city\":\"Aachen\",\"postalCode\":\"52062\",\"maxPrice\":650,\"furnished\":true}")
                 .isActive(true).matchCount(0).build());
 
         savedSearchRepository.save(SavedSearch.builder()
                 .user(diana).name("WG-Zimmer Aachen")
-                .filterJson("{\"city\":\"Aachen\",\"maxRent\":400,\"minBedrooms\":1,\"petFriendly\":true}")
+                .filterJson("{\"city\":\"Aachen\",\"maxPrice\":400,\"minRooms\":1,\"petsAllowed\":true}")
                 .isActive(true).matchCount(0).build());
 
         log.info("  ✓ 2 saved searches created");
 
         // ── Reviews ──────────────────────────────────────────────────
-        apartmentReviewRepository.save(ApartmentReview.builder()
+        reviewRepository.save(Review.builder()
                 .apartment(ponttor).reviewer(charlie).rating(5)
                 .title("Perfekte Lage für Studenten")
-                .comment("Die Wohnung liegt direkt am Ponttor – man ist in 5 Minuten an der RWTH. "
+                .content("Die Wohnung liegt direkt am Ponttor – man ist in 5 Minuten an der RWTH. "
                         + "Die Vermieterin ist sehr freundlich und reagiert schnell.")
-                .pros("Lage, Ausstattung, freundliche Vermieterin")
-                .cons("Etwas laut am Wochenende wegen der Pontstraße")
-                .wouldRecommend(true).landlordRating(5).locationRating(5).valueRating(4)
-                .status(ApartmentReview.ReviewStatus.APPROVED)
-                .moderatedBy(admin).moderatedAt(Instant.parse("2025-12-01T10:00:00Z"))
-                .moderationNotes("Approved – genuine review.").build());
+                .cleanliness(5).accuracy(4).communication(5).location(5).valueForMoney(4)
+                .booking(bookingCharlie).isPublished(true).isVerifiedTenant(true)
+                .build());
 
-        apartmentReviewRepository.save(ApartmentReview.builder()
+        reviewRepository.save(Review.builder()
                 .apartment(ponttor).reviewer(diana).rating(4)
                 .title("Sehr schöne Wohnung")
-                .comment("Meine Freundin hat hier gewohnt. Tolle Einbauküche und netter Innenhof.")
-                .pros("Küche, Innenhof").cons("Kein Aufzug, 3. Stock")
-                .wouldRecommend(true).landlordRating(4).locationRating(5).valueRating(4)
-                .status(ApartmentReview.ReviewStatus.APPROVED)
-                .moderatedBy(admin).moderatedAt(Instant.parse("2025-12-02T09:00:00Z")).build());
+                .content("Meine Freundin hat hier gewohnt. Tolle Einbauküche und netter Innenhof.")
+                .cleanliness(4).accuracy(4).communication(4).location(5).valueForMoney(4)
+                .isPublished(true).isVerifiedTenant(false)
+                .build());
 
-        apartmentReviewRepository.save(ApartmentReview.builder()
+        reviewRepository.save(Review.builder()
                 .apartment(wgZimmer).reviewer(charlie).rating(4)
                 .title("Gute WG, nette Mitbewohner")
-                .comment("Ich habe mich bei der Besichtigung direkt wohlgefühlt. "
+                .content("Ich habe mich bei der Besichtigung direkt wohlgefühlt. "
                         + "Die Mitbewohner sind entspannt und das Zimmer ist okay für den Preis.")
-                .pros("Mitbewohner, Nähe zum IZ, Preis").cons("Zimmer ist etwas klein")
-                .wouldRecommend(true).landlordRating(4).locationRating(5).valueRating(4)
-                .status(ApartmentReview.ReviewStatus.PENDING).build());
+                .cleanliness(3).accuracy(4).communication(4).location(5).valueForMoney(4)
+                .isPublished(false).isVerifiedTenant(false)
+                .build());
 
         log.info("  ✓ 3 reviews created");
 
         // ── Favorites ────────────────────────────────────────────────
-        userFavoriteRepository.save(UserFavorite.builder().user(charlie).apartment(ponttor).build());
-        userFavoriteRepository.save(UserFavorite.builder().user(charlie).apartment(wgZimmer).build());
-        userFavoriteRepository.save(UserFavorite.builder().user(diana).apartment(wgZimmer).build());
-        userFavoriteRepository.save(UserFavorite.builder().user(erik).apartment(lousberg).build());
-        userFavoriteRepository.save(UserFavorite.builder().user(diana).apartment(mitte).build());
+        favoriteRepository.save(Favorite.builder().user(charlie).apartment(ponttor).build());
+        favoriteRepository.save(Favorite.builder().user(charlie).apartment(wgZimmer).build());
+        favoriteRepository.save(Favorite.builder().user(diana).apartment(wgZimmer).build());
+        favoriteRepository.save(Favorite.builder().user(erik).apartment(lousberg).build());
+        favoriteRepository.save(Favorite.builder().user(diana).apartment(mitte).build());
 
         log.info("  ✓ 5 favorites created");
 
         // ── Notifications ────────────────────────────────────────────
         notificationRepository.save(Notification.builder()
-                .user(charlie).type(Notification.NotificationType.VIEWING_APPROVED)
+                .recipient(charlie).notificationType(Notification.NotificationType.VIEWING_APPROVED)
                 .title("Besichtigungstermin bestätigt")
                 .message("Ihr Termin für \"Gemütliche 2-Zimmer-Wohnung am Ponttor\" wurde bestätigt: Sa 16. Nov, 14:00 Uhr.")
-                .relatedEntityType("VIEWING_REQUEST").relatedEntityId(1L)
-                .readAt(Instant.parse("2025-11-12T10:00:00Z"))
-                .actionUrl("/viewings/1").priority(Notification.NotificationPriority.HIGH)
-                .expiresAt(Instant.parse("2025-11-17T00:00:00Z")).build());
+                .actionUrl("/viewings/1")
+                .isRead(true).readAt(LocalDateTime.of(2025, 11, 12, 10, 0))
+                .build());
 
         notificationRepository.save(Notification.builder()
-                .user(alice).type(Notification.NotificationType.VIEWING_REQUEST)
+                .recipient(alice).notificationType(Notification.NotificationType.VIEWING_REQUEST_RECEIVED)
                 .title("Neue Besichtigungsanfrage")
                 .message("Charlie Weber möchte Ihre Wohnung \"Gemütliche 2-Zimmer-Wohnung am Ponttor\" besichtigen.")
-                .relatedEntityType("VIEWING_REQUEST").relatedEntityId(1L)
-                .readAt(Instant.parse("2025-11-10T15:00:00Z"))
-                .actionUrl("/viewings/1").priority(Notification.NotificationPriority.NORMAL).build());
+                .actionUrl("/viewings/1")
+                .isRead(true).readAt(LocalDateTime.of(2025, 11, 10, 15, 0))
+                .build());
 
         notificationRepository.save(Notification.builder()
-                .user(alice).type(Notification.NotificationType.NEW_MESSAGE)
+                .recipient(alice).notificationType(Notification.NotificationType.MESSAGE_RECEIVED)
                 .title("Neue Nachricht von Erik Braun")
                 .message("Erik Braun hat Ihnen eine Nachricht zum \"Helles Studio am Lousberg\" geschrieben.")
-                .relatedEntityType("CONVERSATION").relatedEntityId(conv3.getId())
                 .actionUrl("/messages/" + conv3.getId())
-                .priority(Notification.NotificationPriority.NORMAL).build());
+                .build());
 
         notificationRepository.save(Notification.builder()
-                .user(admin).type(Notification.NotificationType.SYSTEM_ANNOUNCEMENT)
+                .recipient(admin).notificationType(Notification.NotificationType.SYSTEM_ANNOUNCEMENT)
                 .title("Willkommen bei SichrPlace")
                 .message("Das MSSQL-Beta-System wurde erfolgreich eingerichtet. Alle Seed-Daten sind geladen.")
-                .actionUrl("/").priority(Notification.NotificationPriority.LOW)
-                .expiresAt(Instant.parse("2026-06-01T00:00:00Z")).build());
+                .actionUrl("/")
+                .build());
 
         notificationRepository.save(Notification.builder()
-                .user(diana).type(Notification.NotificationType.FAVORITE_APARTMENT_UPDATED)
+                .recipient(diana).notificationType(Notification.NotificationType.FAVORITE_UPDATED)
                 .title("Aktualisierung einer Merkliste")
                 .message("Die Wohnung \"Moderne 1-Zimmer-Wohnung Aachen Mitte\" hat neue Informationen.")
-                .relatedEntityType("APARTMENT").relatedEntityId(mitte.getId())
                 .actionUrl("/apartments/" + mitte.getId())
-                .priority(Notification.NotificationPriority.NORMAL).build());
+                .build());
 
         log.info("  ✓ 5 notifications created");
 
         log.info("═══════════════════════════════════════════════════════");
-        log.info("  SichrPlace workplace seed complete! (11 tables)");
+        log.info("  SichrPlace workplace seed complete! (13 tables)");
         log.info("  Login with any seed account: password123");
         log.info("═══════════════════════════════════════════════════════");
     }
 
     // ── Helper ───────────────────────────────────────────────────────
 
-    private void saveMsg(Conversation conv, User sender, String content,
-                         boolean read, String readAtStr, String createdAtStr) {
-        Message.MessageBuilder builder = Message.builder()
+    private void saveMsg(Conversation conv, User sender, String content, boolean read) {
+        Message msg = Message.builder()
                 .conversation(conv).sender(sender).content(content)
                 .messageType(Message.MessageType.TEXT)
-                .readByRecipient(read).isDeleted(false);
-        if (readAtStr != null) {
-            builder.readAt(Instant.parse(readAtStr));
-        }
-        // Note: createdAt is managed by @CreatedDate / AuditingEntityListener,
-        // so we don't set it manually here.  The audit timestamp will reflect
-        // the moment the seed runs, which is acceptable for dev/teaching.
-        messageRepository.save(builder.build());
+                .isRead(read)
+                .build();
+        messageRepository.save(msg);
     }
 }

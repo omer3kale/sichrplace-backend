@@ -25,58 +25,75 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false, unique = true, length = 255)
     private String email;
 
-    @Column(nullable = false)
-    private String password;
+    @Column(name = "password_hash", nullable = false, length = 255)
+    private String passwordHash;
 
-    @Column(name = "first_name")
+    @Column(name = "email_verification_token", length = 255)
+    private String emailVerificationToken;
+
+    @Column(name = "email_verified", nullable = false)
+    @Builder.Default
+    private Boolean emailVerified = false;
+
+    @Column(name = "password_reset_token", length = 255)
+    private String passwordResetToken;
+
+    @Column(name = "password_reset_expiry_at")
+    private Instant passwordResetExpiryAt;
+
+    @Column(name = "first_name", length = 100)
     private String firstName;
 
-    @Column(name = "last_name")
+    @Column(name = "last_name", length = 100)
     private String lastName;
 
-    @Column(columnDefinition = "TEXT")
-    private String bio;
-
+    @Column(length = 50)
     private String phone;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private UserRole role;
+    @Column(length = 1000)
+    private String bio;
 
-    @Column(name = "email_verified")
-    private Boolean emailVerified;
-
-    @Column(name = "profile_image_url")
+    @Column(name = "profile_image_url", length = 2048)
     private String profileImageUrl;
 
+    @Column(length = 100)
     private String city;
 
+    @Column(name = "postal_code", length = 20)
+    private String postalCode;
+
+    @Column(nullable = false, length = 2)
     private String country;
 
-    @Column(name = "is_active")
-    private Boolean isActive;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private UserRole role;
+
+    @Column(name = "is_active", nullable = false)
+    @Builder.Default
+    private Boolean isActive = true;
 
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
-    @Column(name = "gdpr_consent")
-    private Boolean gdprConsent;
+    @Column(name = "terms_accepted_at")
+    private Instant termsAcceptedAt;
 
-    @Column(name = "gdpr_consent_date")
-    private Instant gdprConsentDate;
+    @Column(name = "privacy_policy_version", length = 20)
+    private String privacyPolicyVersion;
 
-    @Column(name = "marketing_consent")
-    private Boolean marketingConsent;
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
 
     @CreatedDate
-    @Column(name = "created_at", updatable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     @LastModifiedDate
-    @Column(name = "updated_at")
+    @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
     public enum UserRole {

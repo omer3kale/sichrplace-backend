@@ -8,7 +8,6 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.LocalDate;
 
 @Data
 @NoArgsConstructor
@@ -18,29 +17,57 @@ public class ApartmentDto {
     private Long id;
     private Long ownerId;
     private String ownerName;
+
+    // Core listing info
     private String title;
     private String description;
+
+    // Address
+    private String streetName;
+    private String houseNumber;
     private String city;
-    private String district;
-    private String address;
-    private Double latitude;
-    private Double longitude;
-    private BigDecimal monthlyRent;
-    private BigDecimal depositAmount;
-    private Double sizeSquareMeters;
-    private Integer numberOfBedrooms;
-    private Integer numberOfBathrooms;
+    private String postalCode;
+    private String stateName;
+    private String country;
+
+    // German pricing
+    private BigDecimal coldRent;
+    private BigDecimal warmUtilities;
+    private BigDecimal coldUtilities;
+    private BigDecimal totalRent;
+    private BigDecimal deposit;
+    private BigDecimal additionalCosts;
+
+    // Physical details
+    private Integer rooms;
+    private BigDecimal size;
+    private Integer floor;
+    private Integer totalFloors;
+
+    // Features
     private Boolean furnished;
-    private Boolean petFriendly;
-    private Boolean hasParking;
-    private Boolean hasElevator;
-    private Boolean hasBalcony;
-    private String amenities;
-    private LocalDate availableFrom;
+    private Boolean petsAllowed;
+    private Boolean smokingAllowed;
+    private Boolean parkingAvailable;
+    private Boolean balcony;
+    private Boolean elevator;
+    private Boolean wheelchairAccessible;
+    private String utilities;
+
+    // Media
+    private String imageUrls;
+    private String virtualTourUrl;
+
+    // Energy certificate
+    private String energyEfficiencyClass;
+    private String energyCertificateType;
+
+    // Availability & status
+    private Instant availableFromAt;
+    private Instant availableUntilAt;
     private String status;
-    private Long numberOfViews;
-    private Double averageRating;
-    private Integer reviewCount;
+
+    // Audit
     private Instant createdAt;
     private Instant updatedAt;
 
@@ -51,27 +78,37 @@ public class ApartmentDto {
                 .ownerName(apartment.getOwner().getFirstName() + " " + apartment.getOwner().getLastName())
                 .title(apartment.getTitle())
                 .description(apartment.getDescription())
+                .streetName(apartment.getStreetName())
+                .houseNumber(apartment.getHouseNumber())
                 .city(apartment.getCity())
-                .district(apartment.getDistrict())
-                .address(apartment.getAddress())
-                .latitude(apartment.getLatitude())
-                .longitude(apartment.getLongitude())
-                .monthlyRent(apartment.getMonthlyRent())
-                .depositAmount(apartment.getDepositAmount())
-                .sizeSquareMeters(apartment.getSizeSquareMeters())
-                .numberOfBedrooms(apartment.getNumberOfBedrooms())
-                .numberOfBathrooms(apartment.getNumberOfBathrooms())
+                .postalCode(apartment.getPostalCode())
+                .stateName(apartment.getStateName())
+                .country(apartment.getCountry())
+                .coldRent(apartment.getColdRent())
+                .warmUtilities(apartment.getWarmUtilities())
+                .coldUtilities(apartment.getColdUtilities())
+                .totalRent(apartment.getTotalRent())
+                .deposit(apartment.getDeposit())
+                .additionalCosts(apartment.getAdditionalCosts())
+                .rooms(apartment.getRooms())
+                .size(apartment.getSize())
+                .floor(apartment.getFloor())
+                .totalFloors(apartment.getTotalFloors())
                 .furnished(apartment.getFurnished())
-                .petFriendly(apartment.getPetFriendly())
-                .hasParking(apartment.getHasParking())
-                .hasElevator(apartment.getHasElevator())
-                .hasBalcony(apartment.getHasBalcony())
-                .amenities(apartment.getAmenities())
-                .availableFrom(apartment.getAvailableFrom())
+                .petsAllowed(apartment.getPetsAllowed())
+                .smokingAllowed(apartment.getSmokingAllowed())
+                .parkingAvailable(apartment.getParkingAvailable())
+                .balcony(apartment.getBalcony())
+                .elevator(apartment.getElevator())
+                .wheelchairAccessible(apartment.getWheelchairAccessible())
+                .utilities(apartment.getUtilities())
+                .imageUrls(apartment.getImageUrls())
+                .virtualTourUrl(apartment.getVirtualTourUrl())
+                .energyEfficiencyClass(apartment.getEnergyEfficiencyClass())
+                .energyCertificateType(apartment.getEnergyCertificateType())
+                .availableFromAt(apartment.getAvailableFromAt())
+                .availableUntilAt(apartment.getAvailableUntilAt())
                 .status(apartment.getStatus().name())
-                .numberOfViews(apartment.getNumberOfViews())
-                .averageRating(apartment.getAverageRating())
-                .reviewCount(apartment.getReviewCount())
                 .createdAt(apartment.getCreatedAt())
                 .updatedAt(apartment.getUpdatedAt())
                 .build();

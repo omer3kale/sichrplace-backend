@@ -23,6 +23,7 @@ public class UserDto {
     private Boolean emailVerified;
     private String profileImageUrl;
     private String city;
+    private String postalCode;
     private String country;
     private Boolean isActive;
     private Instant lastLoginAt;
@@ -41,6 +42,7 @@ public class UserDto {
                 .emailVerified(user.getEmailVerified())
                 .profileImageUrl(user.getProfileImageUrl())
                 .city(user.getCity())
+                .postalCode(user.getPostalCode())
                 .country(user.getCountry())
                 .isActive(user.getIsActive())
                 .lastLoginAt(user.getLastLoginAt())

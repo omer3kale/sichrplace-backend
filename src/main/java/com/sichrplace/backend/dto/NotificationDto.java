@@ -6,7 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 
 @Data
 @NoArgsConstructor
@@ -14,27 +14,25 @@ import java.time.Instant;
 @Builder
 public class NotificationDto {
     private Long id;
-    private String type;
+    private Long recipientId;
     private String title;
     private String message;
-    private String relatedEntityType;
-    private Long relatedEntityId;
-    private Instant readAt;
+    private String notificationType;
     private String actionUrl;
-    private String priority;
-    private Instant createdAt;
+    private Boolean isRead;
+    private LocalDateTime readAt;
+    private LocalDateTime createdAt;
 
     public static NotificationDto fromEntity(Notification n) {
         return NotificationDto.builder()
                 .id(n.getId())
-                .type(n.getType().name())
+                .recipientId(n.getRecipient().getId())
                 .title(n.getTitle())
                 .message(n.getMessage())
-                .relatedEntityType(n.getRelatedEntityType())
-                .relatedEntityId(n.getRelatedEntityId())
-                .readAt(n.getReadAt())
+                .notificationType(n.getNotificationType().name())
                 .actionUrl(n.getActionUrl())
-                .priority(n.getPriority().name())
+                .isRead(n.getIsRead())
+                .readAt(n.getReadAt())
                 .createdAt(n.getCreatedAt())
                 .build();
     }

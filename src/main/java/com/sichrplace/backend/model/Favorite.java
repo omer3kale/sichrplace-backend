@@ -5,23 +5,23 @@ import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "user_favorites",
+@Table(name = "favorites",
         uniqueConstraints = @UniqueConstraint(
-                name = "uq_user_apartment_favorite",
+                name = "UQ_Favorite_User_Apartment",
                 columnNames = {"user_id", "apartment_id"}),
         indexes = {
-                @Index(name = "idx_fav_user", columnList = "user_id"),
-                @Index(name = "idx_fav_apartment", columnList = "apartment_id")
+                @Index(name = "idx_favorite_user", columnList = "user_id"),
+                @Index(name = "idx_favorite_apartment", columnList = "apartment_id")
         })
 @EntityListeners(AuditingEntityListener.class)
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class UserFavorite {
+public class Favorite {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -36,6 +36,6 @@ public class UserFavorite {
     private Apartment apartment;
 
     @CreatedDate
-    @Column(name = "created_at", updatable = false)
-    private Instant createdAt;
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
 }

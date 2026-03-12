@@ -1,6 +1,7 @@
 package com.sichrplace.backend.controller;
 
 import com.sichrplace.backend.dto.ApartmentDto;
+import com.sichrplace.backend.dto.ApartmentSummaryDto;
 import com.sichrplace.backend.dto.ApiErrorResponse;
 import com.sichrplace.backend.dto.CreateApartmentRequest;
 import com.sichrplace.backend.service.ApartmentService;
@@ -54,19 +55,35 @@ public class ApartmentController {
     }
 
     @GetMapping
-    @Operation(summary = "List available apartments with optional filters", security = {})
-    @ApiResponse(responseCode = "200", description = "Paginated list of apartments")
-    public ResponseEntity<Page<ApartmentDto>> getAllApartments(
+    @Operation(summary = "Search available apartments — returns summary cards",
+               description = "Public endpoint. Returns a paginated list of ApartmentSummaryDto for the listing page. "
+                           + "All filter parameters are optional; omitted params are ignored. "
+                           + "Use GET /api/apartments/{id} for full apartment details.",
+               security = {})
+    @ApiResponse(responseCode = "200", description = "Paginated list of apartment summaries")
+    public ResponseEntity<Page<ApartmentSummaryDto>> getAllApartments(
             @RequestParam(required = false) String city,
-            @RequestParam(required = false) BigDecimal minPrice,
-            @RequestParam(required = false) BigDecimal maxPrice,
-            @RequestParam(required = false) Integer minBedrooms,
-            @RequestParam(required = false) Double minSize,
+            @RequestParam(required = false) BigDecimal minRent,
+            @RequestParam(required = false) BigDecimal maxRent,
+            @RequestParam(required = false) Integer minRooms,
+            @RequestParam(required = false) BigDecimal minSize,
             @RequestParam(required = false) Boolean furnished,
-            @RequestParam(required = false) Boolean petFriendly,
+            @RequestParam(required = false) Boolean petsAllowed,
+            @RequestParam(required = false) List<String> propertyType,
+            @RequestParam(required = false) Integer minSingleBeds,
+            @RequestParam(required = false) Integer minDoubleBeds,
+            @RequestParam(required = false) Integer minPersons,
+            @RequestParam(required = false) Integer minStayDays,
+            @RequestParam(required = false) Boolean excludeShortTerm,
+            @RequestParam(required = false) String timeslotType,
+            @RequestParam(required = false) Boolean excludeExchange,
+            @RequestParam(required = false) List<String> amenities,
             Pageable pageable) {
-        Page<ApartmentDto> response = apartmentService.searchApartments(
-                city, minPrice, maxPrice, minBedrooms, minSize, furnished, petFriendly, pageable);
+        Page<ApartmentSummaryDto> response = apartmentService.searchApartmentsSummary(
+                city, minRent, maxRent, minRooms, minSize, furnished, petsAllowed,
+                propertyType, minSingleBeds, minDoubleBeds, minPersons,
+                minStayDays, excludeShortTerm, timeslotType,
+                excludeExchange, amenities, pageable);
         return ResponseEntity.ok(response);
     }
 

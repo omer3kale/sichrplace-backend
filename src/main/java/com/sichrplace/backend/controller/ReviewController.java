@@ -10,8 +10,6 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -19,7 +17,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/reviews")
@@ -37,14 +35,13 @@ public class ReviewController {
     // ── Public Endpoints ──
 
     @GetMapping("/apartment/{apartmentId}")
-    @Operation(summary = "Get approved reviews for an apartment (public)")
-    public ResponseEntity<Page<ReviewDto>> getApartmentReviews(
-            @PathVariable Long apartmentId, Pageable pageable) {
-        return ResponseEntity.ok(reviewService.getApprovedReviewsForApartment(apartmentId, pageable));
+    @Operation(summary = "Get published reviews for an apartment")
+    public ResponseEntity<List<ReviewDto>> getApartmentReviews(@PathVariable Long apartmentId) {
+        return ResponseEntity.ok(reviewService.getPublishedReviewsForApartment(apartmentId));
     }
 
     @GetMapping("/apartment/{apartmentId}/stats")
-    @Operation(summary = "Get review statistics for an apartment (public)")
+    @Operation(summary = "Get review statistics for an apartment")
     public ResponseEntity<ReviewStatsDto> getReviewStats(@PathVariable Long apartmentId) {
         return ResponseEntity.ok(reviewService.getReviewStats(apartmentId));
     }
@@ -62,16 +59,6 @@ public class ReviewController {
         return ResponseEntity.status(HttpStatus.CREATED).body(dto);
     }
 
-    @RequestMapping(path = "/{reviewId}", method = {RequestMethod.PUT, RequestMethod.PATCH})
-    @PreAuthorize("isAuthenticated()")
-    @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "Update your review (resets to pending)")
-    public ResponseEntity<ReviewDto> updateReview(
-            @PathVariable Long reviewId,
-            @Valid @RequestBody CreateReviewRequest request) {
-        return ResponseEntity.ok(reviewService.updateReview(getCurrentUserId(), reviewId, request));
-    }
-
     @DeleteMapping("/{reviewId}")
     @PreAuthorize("isAuthenticated()")
     @SecurityRequirement(name = "bearerAuth")
@@ -85,27 +72,27 @@ public class ReviewController {
     @PreAuthorize("isAuthenticated()")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Get reviews submitted by current user")
-    public ResponseEntity<Page<ReviewDto>> getMyReviews(Pageable pageable) {
-        return ResponseEntity.ok(reviewService.getReviewsByReviewer(getCurrentUserId(), pageable));
+    public ResponseEntity<List<ReviewDto>> getMyReviews() {
+        return ResponseEntity.ok(reviewService.getReviewsByReviewer(getCurrentUserId()));
     }
 
     // ── Admin Moderation ──
 
-    @GetMapping("/pending")
+    @GetMapping("/unpublished")
     @PreAuthorize("hasRole('ADMIN')")
     @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "Get pending reviews (admin only)")
-    public ResponseEntity<Page<ReviewDto>> getPendingReviews(Pageable pageable) {
-        return ResponseEntity.ok(reviewService.getPendingReviews(pageable));
+    @Operation(summary = "Get unpublished reviews (admin)")
+    public ResponseEntity<List<ReviewDto>> getUnpublishedReviews() {
+        return ResponseEntity.ok(reviewService.getUnpublishedReviews());
     }
 
-    @PostMapping("/{reviewId}/moderate")
+    @PutMapping("/{reviewId}/moderate")
     @PreAuthorize("hasRole('ADMIN')")
     @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "Approve or reject a review (admin only)")
+    @Operation(summary = "Toggle review published status (admin)")
     public ResponseEntity<ReviewDto> moderateReview(
             @PathVariable Long reviewId,
             @Valid @RequestBody ModerateReviewRequest request) {
-        return ResponseEntity.ok(reviewService.moderateReview(getCurrentUserId(), reviewId, request));
+        return ResponseEntity.ok(reviewService.moderateReview(reviewId, request));
     }
 }

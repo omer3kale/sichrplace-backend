@@ -1,5 +1,6 @@
 package com.sichrplace.backend.dto;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -33,4 +34,7 @@ public class RegisterRequest {
     @NotBlank(message = "Role is required")
     @Pattern(regexp = "(?i)LANDLORD|TENANT", message = "Role must be LANDLORD or TENANT")
     private String role;
+
+    @AssertTrue(message = "You must accept the terms of service and privacy policy")
+    private boolean termsAccepted;
 }

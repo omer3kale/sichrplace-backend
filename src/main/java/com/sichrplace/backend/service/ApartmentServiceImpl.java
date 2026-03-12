@@ -1,10 +1,15 @@
 package com.sichrplace.backend.service;
 
 import com.sichrplace.backend.dto.ApartmentDto;
+import com.sichrplace.backend.dto.ApartmentSummaryDto;
 import com.sichrplace.backend.dto.CreateApartmentRequest;
+import com.sichrplace.backend.dto.SearchFilterDto;
 import com.sichrplace.backend.model.Apartment;
+import com.sichrplace.backend.model.PropertyType;
+import com.sichrplace.backend.model.TimeslotType;
 import com.sichrplace.backend.model.User;
 import com.sichrplace.backend.repository.ApartmentRepository;
+import com.sichrplace.backend.repository.ApartmentSpecifications;
 import com.sichrplace.backend.repository.UserRepository;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
@@ -42,25 +47,37 @@ public class ApartmentServiceImpl implements ApartmentService {
                 .owner(owner)
                 .title(request.getTitle())
                 .description(request.getDescription())
+                .streetName(request.getStreetName())
+                .houseNumber(request.getHouseNumber())
                 .city(request.getCity())
-                .district(request.getDistrict())
-                .address(request.getAddress())
-                .latitude(request.getLatitude())
-                .longitude(request.getLongitude())
-                .monthlyRent(request.getMonthlyRent())
-                .depositAmount(request.getDepositAmount())
-                .sizeSquareMeters(request.getSizeSquareMeters())
-                .numberOfBedrooms(request.getNumberOfBedrooms())
-                .numberOfBathrooms(request.getNumberOfBathrooms())
-                .furnished(request.getFurnished())
-                .petFriendly(request.getPetFriendly())
-                .hasParking(request.getHasParking())
-                .hasElevator(request.getHasElevator())
-                .hasBalcony(request.getHasBalcony())
-                .amenities(request.getAmenities())
-                .availableFrom(request.getAvailableFrom())
+                .postalCode(request.getPostalCode())
+                .stateName(request.getStateName())
+                .country(request.getCountry())
+                .coldRent(request.getColdRent())
+                .warmUtilities(request.getWarmUtilities())
+                .coldUtilities(request.getColdUtilities())
+                .totalRent(request.getTotalRent())
+                .deposit(request.getDeposit())
+                .additionalCosts(request.getAdditionalCosts() != null ? request.getAdditionalCosts() : BigDecimal.ZERO)
+                .rooms(request.getRooms())
+                .size(request.getSize())
+                .floor(request.getFloor())
+                .totalFloors(request.getTotalFloors())
+                .furnished(request.getFurnished() != null ? request.getFurnished() : false)
+                .petsAllowed(request.getPetsAllowed() != null ? request.getPetsAllowed() : false)
+                .smokingAllowed(request.getSmokingAllowed() != null ? request.getSmokingAllowed() : false)
+                .parkingAvailable(request.getParkingAvailable() != null ? request.getParkingAvailable() : false)
+                .balcony(request.getBalcony() != null ? request.getBalcony() : false)
+                .elevator(request.getElevator() != null ? request.getElevator() : false)
+                .wheelchairAccessible(request.getWheelchairAccessible() != null ? request.getWheelchairAccessible() : false)
+                .utilities(request.getUtilities() != null ? request.getUtilities() : "[]")
+                .imageUrls(request.getImageUrls() != null ? request.getImageUrls() : "[]")
+                .virtualTourUrl(request.getVirtualTourUrl())
+                .energyEfficiencyClass(request.getEnergyEfficiencyClass())
+                .energyCertificateType(request.getEnergyCertificateType())
+                .availableFromAt(request.getAvailableFromAt())
+                .availableUntilAt(request.getAvailableUntilAt())
                 .status(Apartment.ApartmentStatus.AVAILABLE)
-                .numberOfViews(0L)
                 .build();
 
         apartment = apartmentRepository.save(apartment);
@@ -72,45 +89,57 @@ public class ApartmentServiceImpl implements ApartmentService {
     public ApartmentDto getApartmentById(Long id) {
         Apartment apartment = apartmentRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Apartment not found"));
-        apartment.setNumberOfViews(apartment.getNumberOfViews() == null ? 1L : apartment.getNumberOfViews() + 1);
-        apartmentRepository.save(apartment);
         return ApartmentDto.fromEntity(apartment);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Page<ApartmentDto> searchApartments(String city, BigDecimal minPrice, BigDecimal maxPrice,
-                                                Integer minBedrooms, Double minSize,
-                                                Boolean furnished, Boolean petFriendly, Pageable pageable) {
-        Specification<Apartment> spec = (root, query, cb) -> {
-            List<Predicate> predicates = new ArrayList<>();
-            predicates.add(cb.equal(root.get("status"), Apartment.ApartmentStatus.AVAILABLE));
+    public Page<ApartmentSummaryDto> searchApartmentsSummary(
+            String city, BigDecimal minRent, BigDecimal maxRent,
+            Integer minRooms, BigDecimal minSize,
+            Boolean furnished, Boolean petsAllowed,
+            List<String> propertyType,
+            Integer minSingleBeds, Integer minDoubleBeds, Integer minPersons,
+            Integer minStayDays, Boolean excludeShortTerm, String timeslotType,
+            Boolean excludeExchange, List<String> amenities,
+            Pageable pageable) {
 
-            if (city != null && !city.isBlank()) {
-                predicates.add(cb.equal(cb.lower(root.get("city")), city.toLowerCase()));
-            }
-            if (minPrice != null) {
-                predicates.add(cb.greaterThanOrEqualTo(root.get("monthlyRent"), minPrice));
-            }
-            if (maxPrice != null) {
-                predicates.add(cb.lessThanOrEqualTo(root.get("monthlyRent"), maxPrice));
-            }
-            if (minBedrooms != null) {
-                predicates.add(cb.greaterThanOrEqualTo(root.get("numberOfBedrooms"), minBedrooms));
-            }
-            if (minSize != null) {
-                predicates.add(cb.greaterThanOrEqualTo(root.get("sizeSquareMeters"), minSize));
-            }
-            if (furnished != null) {
-                predicates.add(cb.equal(root.get("furnished"), furnished));
-            }
-            if (petFriendly != null) {
-                predicates.add(cb.equal(root.get("petFriendly"), petFriendly));
-            }
-            return cb.and(predicates.toArray(new Predicate[0]));
-        };
+        // Convert raw string list to enum list (invalid values are silently dropped)
+        List<PropertyType> propertyTypes = null;
+        if (propertyType != null && !propertyType.isEmpty()) {
+            propertyTypes = propertyType.stream()
+                    .map(s -> { try { return PropertyType.valueOf(s.toUpperCase()); } catch (IllegalArgumentException e) { return null; } })
+                    .filter(java.util.Objects::nonNull)
+                    .collect(Collectors.toList());
+        }
 
-        return apartmentRepository.findAll(spec, pageable).map(ApartmentDto::fromEntity);
+        TimeslotType timeslotTypeEnum = null;
+        if (timeslotType != null) {
+            try { timeslotTypeEnum = TimeslotType.valueOf(timeslotType.toUpperCase()); } catch (IllegalArgumentException ignored) {}
+        }
+
+        SearchFilterDto filter = SearchFilterDto.builder()
+                .city(city)
+                .minRent(minRent)
+                .maxRent(maxRent)
+                .minRooms(minRooms)
+                .minSize(minSize)
+                .furnished(furnished)
+                .petsAllowed(petsAllowed)
+                .propertyType(propertyTypes)
+                .minSingleBeds(minSingleBeds)
+                .minDoubleBeds(minDoubleBeds)
+                .minPersons(minPersons)
+                .minStayDays(minStayDays)
+                .excludeShortTerm(excludeShortTerm)
+                .timeslotType(timeslotTypeEnum)
+                .excludeExchange(excludeExchange)
+                .amenities(amenities)
+                .build();
+
+        return apartmentRepository
+                .findAll(ApartmentSpecifications.fromFilter(filter), pageable)
+                .map(ApartmentSummaryDto::from);
     }
 
     @Override
@@ -138,23 +167,36 @@ public class ApartmentServiceImpl implements ApartmentService {
 
         apartment.setTitle(request.getTitle());
         apartment.setDescription(request.getDescription());
+        apartment.setStreetName(request.getStreetName());
+        apartment.setHouseNumber(request.getHouseNumber());
         apartment.setCity(request.getCity());
-        apartment.setDistrict(request.getDistrict());
-        apartment.setAddress(request.getAddress());
-        apartment.setLatitude(request.getLatitude());
-        apartment.setLongitude(request.getLongitude());
-        apartment.setMonthlyRent(request.getMonthlyRent());
-        apartment.setDepositAmount(request.getDepositAmount());
-        apartment.setSizeSquareMeters(request.getSizeSquareMeters());
-        apartment.setNumberOfBedrooms(request.getNumberOfBedrooms());
-        apartment.setNumberOfBathrooms(request.getNumberOfBathrooms());
-        apartment.setFurnished(request.getFurnished());
-        apartment.setPetFriendly(request.getPetFriendly());
-        apartment.setHasParking(request.getHasParking());
-        apartment.setHasElevator(request.getHasElevator());
-        apartment.setHasBalcony(request.getHasBalcony());
-        apartment.setAmenities(request.getAmenities());
-        apartment.setAvailableFrom(request.getAvailableFrom());
+        apartment.setPostalCode(request.getPostalCode());
+        apartment.setStateName(request.getStateName());
+        apartment.setCountry(request.getCountry());
+        apartment.setColdRent(request.getColdRent());
+        apartment.setWarmUtilities(request.getWarmUtilities());
+        apartment.setColdUtilities(request.getColdUtilities());
+        apartment.setTotalRent(request.getTotalRent());
+        apartment.setDeposit(request.getDeposit());
+        apartment.setAdditionalCosts(request.getAdditionalCosts() != null ? request.getAdditionalCosts() : BigDecimal.ZERO);
+        apartment.setRooms(request.getRooms());
+        apartment.setSize(request.getSize());
+        apartment.setFloor(request.getFloor());
+        apartment.setTotalFloors(request.getTotalFloors());
+        apartment.setFurnished(request.getFurnished() != null ? request.getFurnished() : false);
+        apartment.setPetsAllowed(request.getPetsAllowed() != null ? request.getPetsAllowed() : false);
+        apartment.setSmokingAllowed(request.getSmokingAllowed() != null ? request.getSmokingAllowed() : false);
+        apartment.setParkingAvailable(request.getParkingAvailable() != null ? request.getParkingAvailable() : false);
+        apartment.setBalcony(request.getBalcony() != null ? request.getBalcony() : false);
+        apartment.setElevator(request.getElevator() != null ? request.getElevator() : false);
+        apartment.setWheelchairAccessible(request.getWheelchairAccessible() != null ? request.getWheelchairAccessible() : false);
+        apartment.setUtilities(request.getUtilities() != null ? request.getUtilities() : "[]");
+        apartment.setImageUrls(request.getImageUrls() != null ? request.getImageUrls() : "[]");
+        apartment.setVirtualTourUrl(request.getVirtualTourUrl());
+        apartment.setEnergyEfficiencyClass(request.getEnergyEfficiencyClass());
+        apartment.setEnergyCertificateType(request.getEnergyCertificateType());
+        apartment.setAvailableFromAt(request.getAvailableFromAt());
+        apartment.setAvailableUntilAt(request.getAvailableUntilAt());
 
         apartment = apartmentRepository.save(apartment);
         log.info("Apartment updated id={}, by userId={}", id, userId);

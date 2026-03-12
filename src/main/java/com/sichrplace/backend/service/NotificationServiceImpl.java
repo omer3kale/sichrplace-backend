@@ -7,12 +7,11 @@ import com.sichrplace.backend.repository.NotificationRepository;
 import com.sichrplace.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.List;
 
 @Slf4j
 @Service
@@ -24,58 +23,42 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     @Transactional
-    public NotificationDto createNotification(Long userId, Notification.NotificationType type,
-                                               String title, String message,
-                                               Notification.NotificationPriority priority,
-                                               String actionUrl) {
-        // If userId is null (e.g. broadcast/admin notifications), skip
-        if (userId == null) {
-            log.debug("Skipping notification creation — no target user (type={})", type);
+    public NotificationDto createNotification(Long recipientId, Notification.NotificationType type,
+                                               String title, String message, String actionUrl) {
+        if (recipientId == null) {
+            log.debug("Skipping notification — no recipient (type={})", type);
             return null;
         }
 
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        User recipient = userRepository.findById(recipientId)
+                .orElseThrow(() -> new IllegalArgumentException("Recipient not found"));
 
-        Notification notification = new Notification();
-        notification.setUser(user);
-        notification.setType(type);
-        notification.setTitle(title);
-        notification.setMessage(message);
-        notification.setPriority(priority != null ? priority : Notification.NotificationPriority.NORMAL);
-        notification.setActionUrl(actionUrl);
+        Notification notification = Notification.builder()
+                .recipient(recipient)
+                .notificationType(type)
+                .title(title)
+                .message(message)
+                .actionUrl(actionUrl)
+                .build();
 
         Notification saved = notificationRepository.save(notification);
-        log.info("Created notification for user {} — type={}, title={}", userId, type, title);
+        log.info("Created notification for user {} — type={}, title={}", recipientId, type, title);
         return NotificationDto.fromEntity(saved);
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public Page<NotificationDto> getUserNotifications(Long userId, Pageable pageable) {
-        return notificationRepository.findByUserIdOrderByCreatedAtDesc(userId, pageable)
-                .map(NotificationDto::fromEntity);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Page<NotificationDto> getUnreadNotifications(Long userId, Pageable pageable) {
-        return notificationRepository.findByUserIdAndReadAtIsNullOrderByCreatedAtDesc(userId, pageable)
-                .map(NotificationDto::fromEntity);
-    }
-
-    @Override
     @Transactional
-    public NotificationDto markAsRead(Long userId, Long notificationId) {
+    public NotificationDto markAsRead(Long notificationId, Long userId) {
         Notification notification = notificationRepository.findById(notificationId)
                 .orElseThrow(() -> new IllegalArgumentException("Notification not found"));
 
-        if (!notification.getUser().getId().equals(userId)) {
+        if (!notification.getRecipient().getId().equals(userId)) {
             throw new SecurityException("Not authorized to access this notification");
         }
 
-        if (notification.getReadAt() == null) {
-            notification.setReadAt(Instant.now());
+        if (!Boolean.TRUE.equals(notification.getIsRead())) {
+            notification.setIsRead(true);
+            notification.setReadAt(LocalDateTime.now());
             notification = notificationRepository.save(notification);
         }
 
@@ -83,16 +66,16 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
-    @Transactional
-    public int markAllAsRead(Long userId) {
-        int count = notificationRepository.markAllAsReadByUserId(userId, java.time.Instant.now());
-        log.info("Marked {} notifications as read for user {}", count, userId);
-        return count;
+    @Transactional(readOnly = true)
+    public List<NotificationDto> getNotificationsForUser(Long userId) {
+        return notificationRepository.findAllByRecipientIdOrderByCreatedAtDesc(userId).stream()
+                .map(NotificationDto::fromEntity)
+                .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
     public long getUnreadCount(Long userId) {
-        return notificationRepository.countByUserIdAndReadAtIsNull(userId);
+        return notificationRepository.countByRecipientIdAndIsReadFalse(userId);
     }
 }

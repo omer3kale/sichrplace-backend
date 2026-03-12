@@ -15,6 +15,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -46,8 +47,12 @@ class UserServicePasswordResetTest {
     @Mock private PasswordResetTokenRepository passwordResetTokenRepository;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private JwtTokenProvider jwtTokenProvider;
+    @Mock private LoginAttemptService loginAttemptService;
+    @Mock private RefreshTokenService refreshTokenService;
 
     @InjectMocks private UserServiceImpl userService;
+
+    private static final String TEST_IP_HASH = "aabbcc0011223344556677889900aabbcc001122334455667788990011223344";
 
     private User testUser;
 
@@ -56,12 +61,14 @@ class UserServicePasswordResetTest {
         testUser = User.builder()
                 .id(1L)
                 .email("alice@example.com")
-                .password("$2a$10$hashed")
+                .passwordHash("$2a$10$hashed")
                 .firstName("Alice")
                 .lastName("Tester")
                 .role(User.UserRole.TENANT)
                 .isActive(true)
                 .build();
+        // @Value fields are not injected by Mockito — set the token limit explicitly.
+        ReflectionTestUtils.setField(userService, "maxActiveResetTokens", 3);
     }
 
     // ─── forgotPassword ─────────────────────────────────────────────
@@ -71,22 +78,26 @@ class UserServicePasswordResetTest {
     class ForgotPasswordTests {
 
         @Test
-        @DisplayName("known email → generates token, invalidates old tokens, returns success + token")
+        @DisplayName("known email → counts active tokens, saves token row when under limit")
         void knownEmail_generatesToken() {
             when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.of(testUser));
+            when(passwordResetTokenRepository
+                    .countByUserAndUsedAtIsNullAndExpiresAtAfter(eq(testUser), any(Instant.class)))
+                    .thenReturn(0L);  // under the cap of 3
             when(passwordResetTokenRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            Map<String, String> result = userService.forgotPassword("alice@example.com");
+            Map<String, String> result = userService.forgotPassword("alice@example.com", TEST_IP_HASH);
 
             assertNotNull(result);
             assertEquals("If the email exists, a reset link has been sent.", result.get("message"));
-            assertNotNull(result.get("token"), "Token should be present (dev mode)");
-            assertTrue(result.get("token").length() > 20, "Token should be a Base64url string");
+            // Token is NOT returned in the API response (it is sent via email in production)
+            assertFalse(result.containsKey("token"), "Token must not be exposed in the response");
 
-            // Verify old tokens invalidated
-            verify(passwordResetTokenRepository).invalidateAllForUser(eq(1L), any(Instant.class));
+            // Verify active-token count was checked (soft limit replaces old invalidateAllForUser)
+            verify(passwordResetTokenRepository)
+                    .countByUserAndUsedAtIsNullAndExpiresAtAfter(eq(testUser), any(Instant.class));
 
-            // Verify new token saved with SHA-256 hash
+            // Verify a token row was persisted with a correct SHA-256 hash
             ArgumentCaptor<PasswordResetToken> captor = ArgumentCaptor.forClass(PasswordResetToken.class);
             verify(passwordResetTokenRepository).save(captor.capture());
             PasswordResetToken saved = captor.getValue();
@@ -101,14 +112,13 @@ class UserServicePasswordResetTest {
         void unknownEmail_silentSuccess() {
             when(userRepository.findByEmail("unknown@example.com")).thenReturn(Optional.empty());
 
-            Map<String, String> result = userService.forgotPassword("unknown@example.com");
+            Map<String, String> result = userService.forgotPassword("unknown@example.com", TEST_IP_HASH);
 
             assertNotNull(result);
             assertEquals("If the email exists, a reset link has been sent.", result.get("message"));
             assertFalse(result.containsKey("token"), "No token for unknown email");
 
-            // Verify no token operations
-            verify(passwordResetTokenRepository, never()).invalidateAllForUser(anyLong(), any());
+            // Verify no token created
             verify(passwordResetTokenRepository, never()).save(any());
         }
     }
@@ -141,7 +151,7 @@ class UserServicePasswordResetTest {
             // Verify password updated
             verify(passwordEncoder).encode("NewP@ss1234");
             verify(userRepository).save(testUser);
-            assertEquals("$2a$10$newHash", testUser.getPassword());
+            assertEquals("$2a$10$newHash", testUser.getPasswordHash());
 
             // Verify token marked as used
             ArgumentCaptor<PasswordResetToken> captor = ArgumentCaptor.forClass(PasswordResetToken.class);

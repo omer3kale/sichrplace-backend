@@ -1,12 +1,12 @@
 package com.sichrplace.backend.dto;
 
-import com.sichrplace.backend.model.ApartmentReview;
+import com.sichrplace.backend.model.Review;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 
 @Data
 @NoArgsConstructor
@@ -18,21 +18,21 @@ public class ReviewDto {
     private String apartmentTitle;
     private Long reviewerId;
     private String reviewerName;
+    private Long bookingId;
     private Integer rating;
     private String title;
-    private String comment;
-    private String pros;
-    private String cons;
-    private Boolean wouldRecommend;
-    private Integer landlordRating;
-    private Integer locationRating;
-    private Integer valueRating;
-    private String status;
-    private String moderationNotes;
-    private Instant createdAt;
-    private Instant updatedAt;
+    private String content;
+    private Integer cleanliness;
+    private Integer accuracy;
+    private Integer communication;
+    private Integer location;
+    private Integer valueForMoney;
+    private Boolean isPublished;
+    private Boolean isVerifiedTenant;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 
-    public static ReviewDto fromEntity(ApartmentReview review) {
+    public static ReviewDto fromEntity(Review review) {
         String reviewerName = review.getReviewer().getFirstName() + " " + review.getReviewer().getLastName();
         return ReviewDto.builder()
                 .id(review.getId())
@@ -40,17 +40,17 @@ public class ReviewDto {
                 .apartmentTitle(review.getApartment().getTitle())
                 .reviewerId(review.getReviewer().getId())
                 .reviewerName(reviewerName)
+                .bookingId(review.getBooking() != null ? review.getBooking().getId() : null)
                 .rating(review.getRating())
                 .title(review.getTitle())
-                .comment(review.getComment())
-                .pros(review.getPros())
-                .cons(review.getCons())
-                .wouldRecommend(review.getWouldRecommend())
-                .landlordRating(review.getLandlordRating())
-                .locationRating(review.getLocationRating())
-                .valueRating(review.getValueRating())
-                .status(review.getStatus().name())
-                .moderationNotes(review.getModerationNotes())
+                .content(review.getContent())
+                .cleanliness(review.getCleanliness())
+                .accuracy(review.getAccuracy())
+                .communication(review.getCommunication())
+                .location(review.getLocation())
+                .valueForMoney(review.getValueForMoney())
+                .isPublished(review.getIsPublished())
+                .isVerifiedTenant(review.getIsVerifiedTenant())
                 .createdAt(review.getCreatedAt())
                 .updatedAt(review.getUpdatedAt())
                 .build();

@@ -1,6 +1,7 @@
 plugins {
     id 'java'
     id 'jacoco'
+    id 'eclipse'
     id 'org.springframework.boot' version '3.2.2'
     id 'io.spring.dependency-management' version '1.1.4'
 }
@@ -25,6 +26,8 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-security'
     implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'io.micrometer:micrometer-core'
     
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
@@ -282,4 +285,50 @@ tasks.register('secretsCheck') {
 
 springBoot {
     mainClass = 'com.sichrplace.backend.SichrPlaceBackendApplication'
+}
+
+// ── Frontend build ───────────────────────────────────────────────────
+// Builds the React app in frontend/ and copies the result into
+// src/main/resources/static/ so Spring Boot serves the SPA in prod.
+//
+// Dev workflow  : cd frontend && npm run dev   (Vite dev server on :5173)
+// Full build    : ./gradlew build              (backend + frontend together)
+// Frontend only : ./gradlew frontendBuild
+
+def frontendDir = "$projectDir/frontend"
+
+tasks.register('frontendNpmInstall', Exec) {
+    group = 'frontend'
+    description = 'Runs npm install inside frontend/.'
+    workingDir frontendDir
+    commandLine 'npm', 'install'
+    // Incremental: only re-run when package-lock.json changes.
+    inputs.file("$frontendDir/package-lock.json")
+    outputs.dir("$frontendDir/node_modules")
+}
+
+tasks.register('frontendBuild', Exec) {
+    group = 'frontend'
+    description = 'Builds the React app with Vite (output: frontend/dist/).'
+    dependsOn 'frontendNpmInstall'
+    workingDir frontendDir
+    commandLine 'npm', 'run', 'build'
+    inputs.dir("$frontendDir/src")
+    inputs.file("$frontendDir/index.html")
+    inputs.file("$frontendDir/vite.config.ts")
+    outputs.dir("$frontendDir/dist")
+}
+
+tasks.register('copyFrontendToBackend', Copy) {
+    group = 'frontend'
+    description = 'Copies frontend/dist/ into src/main/resources/static/ for prod serving.'
+    dependsOn 'frontendBuild'
+    from("$frontendDir/dist")
+    into("$projectDir/src/main/resources/static")
+}
+
+// Wire into the standard build lifecycle.
+// processResources must see the static files before it runs.
+tasks.named('processResources') {
+    dependsOn 'copyFrontendToBackend'
 }

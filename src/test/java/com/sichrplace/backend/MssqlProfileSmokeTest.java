@@ -53,10 +53,10 @@ class MssqlProfileSmokeTest {
     private ViewingRequestRepository viewingRequestRepository;
 
     @Autowired
-    private ApartmentReviewRepository apartmentReviewRepository;
+    private ReviewRepository reviewRepository;
 
     @Autowired
-    private UserFavoriteRepository userFavoriteRepository;
+    private FavoriteRepository favoriteRepository;
 
     @Autowired
     private NotificationRepository notificationRepository;
@@ -83,8 +83,8 @@ class MssqlProfileSmokeTest {
         assertNotNull(conversationRepository, "ConversationRepository should be wired");
         assertNotNull(messageRepository, "MessageRepository should be wired");
         assertNotNull(viewingRequestRepository, "ViewingRequestRepository should be wired");
-        assertNotNull(apartmentReviewRepository, "ApartmentReviewRepository should be wired");
-        assertNotNull(userFavoriteRepository, "UserFavoriteRepository should be wired");
+        assertNotNull(reviewRepository, "ReviewRepository should be wired");
+        assertNotNull(favoriteRepository, "FavoriteRepository should be wired");
         assertNotNull(notificationRepository, "NotificationRepository should be wired");
         assertNotNull(transitionRepository, "ViewingRequestTransitionRepository should be wired");
         assertNotNull(savedSearchRepository, "SavedSearchRepository should be wired");
@@ -104,8 +104,8 @@ class MssqlProfileSmokeTest {
         assertDoesNotThrow(() -> conversationRepository.count());
         assertDoesNotThrow(() -> messageRepository.count());
         assertDoesNotThrow(() -> viewingRequestRepository.count());
-        assertDoesNotThrow(() -> apartmentReviewRepository.count());
-        assertDoesNotThrow(() -> userFavoriteRepository.count());
+        assertDoesNotThrow(() -> reviewRepository.count());
+        assertDoesNotThrow(() -> favoriteRepository.count());
         assertDoesNotThrow(() -> notificationRepository.count());
         assertDoesNotThrow(() -> transitionRepository.count());
         assertDoesNotThrow(() -> savedSearchRepository.count());
@@ -125,8 +125,8 @@ class MssqlProfileSmokeTest {
         assertTrue(conversationRepository.findAll().isEmpty(), "conversations table should be empty");
         assertTrue(messageRepository.findAll().isEmpty(), "messages table should be empty");
         assertTrue(viewingRequestRepository.findAll().isEmpty(), "viewing_requests table should be empty");
-        assertTrue(apartmentReviewRepository.findAll().isEmpty(), "apartment_reviews table should be empty");
-        assertTrue(userFavoriteRepository.findAll().isEmpty(), "user_favorites table should be empty");
+        assertTrue(reviewRepository.findAll().isEmpty(), "reviews table should be empty");
+        assertTrue(favoriteRepository.findAll().isEmpty(), "favorites table should be empty");
         assertTrue(notificationRepository.findAll().isEmpty(), "notifications table should be empty");
         assertTrue(transitionRepository.findAll().isEmpty(), "viewing_request_transitions table should be empty");
         assertTrue(savedSearchRepository.findAll().isEmpty(), "saved_searches table should be empty");

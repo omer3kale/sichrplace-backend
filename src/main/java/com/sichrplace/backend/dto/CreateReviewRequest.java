@@ -14,36 +14,37 @@ public class CreateReviewRequest {
 
     private Long apartmentId;
 
+    private Long bookingId;
+
     @NotNull(message = "Rating is required")
     @Min(value = 1, message = "Rating must be at least 1")
     @Max(value = 5, message = "Rating must not exceed 5")
     private Integer rating;
 
-    @NotBlank(message = "Title is required")
-    @Size(min = 3, max = 100, message = "Title must be between 3 and 100 characters")
+    @Size(max = 200, message = "Title must not exceed 200 characters")
     private String title;
 
-    @NotBlank(message = "Comment is required")
-    @Size(min = 10, max = 2000, message = "Comment must be between 10 and 2000 characters")
-    private String comment;
+    @NotBlank(message = "Content is required")
+    @Size(min = 10, max = 2000, message = "Content must be between 10 and 2000 characters")
+    private String content;
 
-    @Size(max = 1000, message = "Pros must not exceed 1000 characters")
-    private String pros;
+    @Min(value = 1, message = "Cleanliness rating must be at least 1")
+    @Max(value = 5, message = "Cleanliness rating must not exceed 5")
+    private Integer cleanliness;
 
-    @Size(max = 1000, message = "Cons must not exceed 1000 characters")
-    private String cons;
+    @Min(value = 1, message = "Accuracy rating must be at least 1")
+    @Max(value = 5, message = "Accuracy rating must not exceed 5")
+    private Integer accuracy;
 
-    private Boolean wouldRecommend;
-
-    @Min(value = 1, message = "Landlord rating must be at least 1")
-    @Max(value = 5, message = "Landlord rating must not exceed 5")
-    private Integer landlordRating;
+    @Min(value = 1, message = "Communication rating must be at least 1")
+    @Max(value = 5, message = "Communication rating must not exceed 5")
+    private Integer communication;
 
     @Min(value = 1, message = "Location rating must be at least 1")
     @Max(value = 5, message = "Location rating must not exceed 5")
-    private Integer locationRating;
+    private Integer location;
 
-    @Min(value = 1, message = "Value rating must be at least 1")
-    @Max(value = 5, message = "Value rating must not exceed 5")
-    private Integer valueRating;
+    @Min(value = 1, message = "Value for money rating must be at least 1")
+    @Max(value = 5, message = "Value for money rating must not exceed 5")
+    private Integer valueForMoney;
 }

@@ -14,12 +14,11 @@ import lombok.NoArgsConstructor;
 public class SendMessageRequest {
 
     @NotBlank(message = "Message content is required")
-    @Size(max = 5000, message = "Message must not exceed 5000 characters")
+    @Size(max = 2000, message = "Message must not exceed 2000 characters")
     private String content;
 
     private String messageType;
 
-    private String fileUrl;
-    private String fileName;
-    private Integer fileSize;
+    @Size(max = 2048, message = "Attachment URL must not exceed 2048 characters")
+    private String attachmentUrl;
 }

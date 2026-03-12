@@ -360,7 +360,7 @@ public class ViewingRequestServiceImpl implements ViewingRequestService {
                         : vr.getTenant().getId().equals(userId);
                 if (isRelevant && vr.getCreatedAt() != null && t.getChangedAt() != null) {
                     long seconds = java.time.Duration.between(
-                            vr.getCreatedAt(), t.getChangedAt().atZone(java.time.ZoneId.systemDefault()).toInstant()
+                            vr.getCreatedAt(), t.getChangedAt()
                     ).getSeconds();
                     totalHours += seconds / 3600.0;
                     count++;

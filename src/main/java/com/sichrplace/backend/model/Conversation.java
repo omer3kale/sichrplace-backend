@@ -6,16 +6,16 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "conversations",
         uniqueConstraints = @UniqueConstraint(
-                name = "uq_conversation_participants_apartment",
-                columnNames = {"apartment_id", "participant_1_id", "participant_2_id"}),
+                name = "UQ_Conversation_Tenant_Landlord_Apartment",
+                columnNames = {"apartment_id", "tenant_id", "landlord_id"}),
         indexes = {
-                @Index(name = "idx_conv_p1", columnList = "participant_1_id"),
-                @Index(name = "idx_conv_p2", columnList = "participant_2_id"),
+                @Index(name = "idx_conv_tenant", columnList = "tenant_id"),
+                @Index(name = "idx_conv_landlord", columnList = "landlord_id"),
                 @Index(name = "idx_conv_apartment", columnList = "apartment_id"),
                 @Index(name = "idx_conv_last_msg", columnList = "last_message_at")
         })
@@ -31,43 +31,51 @@ public class Conversation {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "apartment_id")
+    @JoinColumn(name = "tenant_id", nullable = false)
+    private User tenant;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "landlord_id", nullable = false)
+    private User landlord;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "apartment_id", nullable = false)
     private Apartment apartment;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "participant_1_id", nullable = false)
-    private User participant1;
+    @Column(name = "tenant_unread", nullable = false)
+    @Builder.Default
+    private Boolean tenantUnread = false;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "participant_2_id", nullable = false)
-    private User participant2;
+    @Column(name = "landlord_unread", nullable = false)
+    @Builder.Default
+    private Boolean landlordUnread = false;
 
     @Column(name = "last_message_at")
-    private Instant lastMessageAt;
+    private LocalDateTime lastMessageAt;
 
     @CreatedDate
-    @Column(name = "created_at", updatable = false)
-    private Instant createdAt;
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
 
     @LastModifiedDate
-    @Column(name = "updated_at")
-    private Instant updatedAt;
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
 
     /**
-     * Returns true if the given userId is a participant of this conversation.
+     * Returns true if the given userId is the tenant or landlord of this conversation.
      */
     public boolean hasParticipant(Long userId) {
-        return (participant1 != null && participant1.getId().equals(userId))
-                || (participant2 != null && participant2.getId().equals(userId));
+        return (tenant != null && tenant.getId().equals(userId))
+                || (landlord != null && landlord.getId().equals(userId));
     }
 
     /**
      * Returns the other participant given one userId.
      */
     public User otherParticipant(Long userId) {
-        if (participant1 != null && participant1.getId().equals(userId)) {
-            return participant2;
+        if (tenant != null && tenant.getId().equals(userId)) {
+            return landlord;
         }
-        return participant1;
+        return tenant;
     }
 }

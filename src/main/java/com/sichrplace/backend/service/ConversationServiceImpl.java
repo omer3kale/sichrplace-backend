@@ -21,7 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 @Slf4j
@@ -38,77 +38,73 @@ public class ConversationServiceImpl implements ConversationService {
     @Override
     @Transactional
     public ConversationDto createOrGetConversation(Long userId, CreateConversationRequest request) {
-        User currentUser = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
-        User otherUser = userRepository.findById(request.getParticipantId())
-                .orElseThrow(() -> new IllegalArgumentException("Participant not found"));
+        User tenant = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Tenant not found"));
+        User landlord = userRepository.findById(request.getLandlordId())
+                .orElseThrow(() -> new IllegalArgumentException("Landlord not found"));
 
-        if (userId.equals(request.getParticipantId())) {
+        if (userId.equals(request.getLandlordId())) {
             throw new IllegalStateException("Cannot create conversation with yourself");
         }
 
-        Apartment apartment = null;
-        Optional<Conversation> existing;
+        Apartment apartment = apartmentRepository.findById(request.getApartmentId())
+                .orElseThrow(() -> new IllegalArgumentException("Apartment not found"));
 
-        if (request.getApartmentId() != null) {
-            apartment = apartmentRepository.findById(request.getApartmentId())
-                    .orElseThrow(() -> new IllegalArgumentException("Apartment not found"));
-            existing = conversationRepository.findByApartmentAndParticipants(
-                    request.getApartmentId(), userId, request.getParticipantId());
-        } else {
-            existing = conversationRepository.findDirectConversation(userId, request.getParticipantId());
+        if (!apartment.getOwner().getId().equals(request.getLandlordId())) {
+            throw new IllegalArgumentException("Landlord is not the owner of this apartment");
         }
+
+        Optional<Conversation> existing = conversationRepository
+                .findByTenantIdAndLandlordIdAndApartmentId(
+                        request.getApartmentId(), userId, request.getLandlordId());
 
         Conversation conversation;
         if (existing.isPresent()) {
             conversation = existing.get();
-            log.debug("Returning existing conversation {} between users {} and {}",
-                    conversation.getId(), userId, request.getParticipantId());
+            log.debug("Returning existing conversation {} between tenant {} and landlord {}",
+                    conversation.getId(), userId, request.getLandlordId());
         } else {
-            conversation = new Conversation();
-            conversation.setParticipant1(currentUser);
-            conversation.setParticipant2(otherUser);
-            conversation.setApartment(apartment);
+            conversation = Conversation.builder()
+                    .tenant(tenant)
+                    .landlord(landlord)
+                    .apartment(apartment)
+                    .build();
             conversation = conversationRepository.save(conversation);
-            log.info("Created conversation {} between users {} and {}",
-                    conversation.getId(), userId, request.getParticipantId());
+            log.info("Created conversation {} between tenant {} and landlord {} for apartment {}",
+                    conversation.getId(), userId, request.getLandlordId(), request.getApartmentId());
         }
 
         // Send initial message if provided
         if (request.getInitialMessage() != null && !request.getInitialMessage().isBlank()) {
-            Message msg = new Message();
-            msg.setConversation(conversation);
-            msg.setSender(currentUser);
-            msg.setContent(request.getInitialMessage());
-            msg.setMessageType(Message.MessageType.TEXT);
+            Message msg = Message.builder()
+                    .conversation(conversation)
+                    .sender(tenant)
+                    .content(request.getInitialMessage())
+                    .messageType(Message.MessageType.TEXT)
+                    .build();
             messageRepository.save(msg);
 
-            conversation.setLastMessageAt(Instant.now());
+            conversation.setLastMessageAt(LocalDateTime.now());
+            conversation.setLandlordUnread(true);
             conversationRepository.save(conversation);
 
-            // Notify the other participant
             notificationService.createNotification(
-                    request.getParticipantId(),
-                    Notification.NotificationType.NEW_MESSAGE,
-                    "New Message",
-                    currentUser.getFirstName() + " sent you a message",
-                    Notification.NotificationPriority.NORMAL,
+                    request.getLandlordId(),
+                    Notification.NotificationType.MESSAGE_RECEIVED,
+                    "Neue Nachricht",
+                    tenant.getFirstName() + " hat Ihnen eine Nachricht gesendet",
                     "/conversations/" + conversation.getId()
             );
         }
 
-        return ConversationDto.fromEntity(conversation, userId);
+        return ConversationDto.fromEntity(conversation);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<ConversationDto> getUserConversations(Long userId, Pageable pageable) {
         return conversationRepository.findByParticipant(userId, pageable)
-                .map(c -> {
-                    ConversationDto dto = ConversationDto.fromEntity(c, userId);
-                    dto.setUnreadCount(messageRepository.countUnreadByConversation(c.getId(), userId));
-                    return dto;
-                });
+                .map(ConversationDto::fromEntity);
     }
 
     @Override
@@ -121,9 +117,7 @@ public class ConversationServiceImpl implements ConversationService {
             throw new SecurityException("Not authorized to access this conversation");
         }
 
-        ConversationDto dto = ConversationDto.fromEntity(conversation, userId);
-        dto.setUnreadCount(messageRepository.countUnreadByConversation(conversationId, userId));
-        return dto;
+        return ConversationDto.fromEntity(conversation);
     }
 
     @Override
@@ -136,10 +130,11 @@ public class ConversationServiceImpl implements ConversationService {
             throw new SecurityException("Not authorized to access this conversation");
         }
 
-        // Mark messages as read when viewing
+        // Mark messages as read when viewing and clear the unread flag
         messageRepository.markAsReadByConversation(conversationId, userId);
+        clearUnreadFlag(conversation, userId);
 
-        return messageRepository.findByConversationId(conversationId, pageable)
+        return messageRepository.findByConversationIdOrderByCreatedAtAsc(conversationId, pageable)
                 .map(MessageDto::fromEntity);
     }
 
@@ -156,31 +151,30 @@ public class ConversationServiceImpl implements ConversationService {
         User sender = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
-        Message message = new Message();
-        message.setConversation(conversation);
-        message.setSender(sender);
-        message.setContent(request.getContent());
-        message.setMessageType(request.getMessageType() != null
-                ? Message.MessageType.valueOf(request.getMessageType())
-                : Message.MessageType.TEXT);
-        message.setFileName(request.getFileName());
-        message.setFileUrl(request.getFileUrl());
-        message.setFileSize(request.getFileSize());
+        Message message = Message.builder()
+                .conversation(conversation)
+                .sender(sender)
+                .content(request.getContent())
+                .messageType(request.getMessageType() != null
+                        ? Message.MessageType.valueOf(request.getMessageType())
+                        : Message.MessageType.TEXT)
+                .attachmentUrl(request.getAttachmentUrl())
+                .build();
 
         Message saved = messageRepository.save(message);
 
-        // Update conversation's last message timestamp
-        conversation.setLastMessageAt(Instant.now());
+        // Update conversation's last message timestamp and set unread for the other participant
+        conversation.setLastMessageAt(LocalDateTime.now());
+        setUnreadForRecipient(conversation, userId);
         conversationRepository.save(conversation);
 
         // Notify the other participant
         User recipient = conversation.otherParticipant(userId);
         notificationService.createNotification(
                 recipient.getId(),
-                Notification.NotificationType.NEW_MESSAGE,
-                "New Message",
-                sender.getFirstName() + " sent you a message",
-                Notification.NotificationPriority.NORMAL,
+                Notification.NotificationType.MESSAGE_RECEIVED,
+                "Neue Nachricht",
+                sender.getFirstName() + " hat Ihnen eine Nachricht gesendet",
                 "/conversations/" + conversationId
         );
 
@@ -199,37 +193,17 @@ public class ConversationServiceImpl implements ConversationService {
         }
 
         // 24-hour edit window
-        if (message.getCreatedAt().plus(Duration.ofHours(24)).isBefore(Instant.now())) {
+        if (message.getCreatedAt().plus(Duration.ofHours(24)).isBefore(LocalDateTime.now())) {
             throw new IllegalStateException("Messages can only be edited within 24 hours");
         }
 
-        if (message.getIsDeleted()) {
-            throw new IllegalStateException("Cannot edit a deleted message");
-        }
-
         message.setContent(newContent);
-        message.setEditedAt(Instant.now());
+        message.setIsEdited(true);
+        message.setEditedAt(LocalDateTime.now());
 
         Message saved = messageRepository.save(message);
         log.info("User {} edited message {}", userId, messageId);
         return MessageDto.fromEntity(saved);
-    }
-
-    @Override
-    @Transactional
-    public void deleteMessage(Long userId, Long messageId) {
-        Message message = messageRepository.findById(messageId)
-                .orElseThrow(() -> new IllegalArgumentException("Message not found"));
-
-        if (!message.getSender().getId().equals(userId)) {
-            throw new SecurityException("Not authorized to delete this message");
-        }
-
-        // Soft delete
-        message.setIsDeleted(true);
-        message.setContent(null);
-        messageRepository.save(message);
-        log.info("User {} soft-deleted message {}", userId, messageId);
     }
 
     @Override
@@ -242,12 +216,33 @@ public class ConversationServiceImpl implements ConversationService {
             throw new SecurityException("Not authorized to access this conversation");
         }
 
-        return messageRepository.markAsReadByConversation(conversationId, userId);
+        int count = messageRepository.markAsReadByConversation(conversationId, userId);
+        clearUnreadFlag(conversation, userId);
+        return count;
     }
 
     @Override
     @Transactional(readOnly = true)
     public long getTotalUnreadCount(Long userId) {
         return messageRepository.countTotalUnread(userId);
+    }
+
+    // ── Helpers ──────────────────────────────────────────────────────
+
+    private void setUnreadForRecipient(Conversation conversation, Long senderId) {
+        if (conversation.getTenant().getId().equals(senderId)) {
+            conversation.setLandlordUnread(true);
+        } else {
+            conversation.setTenantUnread(true);
+        }
+    }
+
+    private void clearUnreadFlag(Conversation conversation, Long readerId) {
+        if (conversation.getTenant().getId().equals(readerId)) {
+            conversation.setTenantUnread(false);
+        } else {
+            conversation.setLandlordUnread(false);
+        }
+        conversationRepository.save(conversation);
     }
 }

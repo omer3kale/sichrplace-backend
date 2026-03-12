@@ -5,11 +5,10 @@ import com.sichrplace.backend.dto.UpdateUserRoleRequest;
 import com.sichrplace.backend.dto.UpdateUserStatusRequest;
 import com.sichrplace.backend.dto.UserDto;
 import com.sichrplace.backend.model.Apartment;
-import com.sichrplace.backend.model.ApartmentReview;
 import com.sichrplace.backend.model.User;
 import com.sichrplace.backend.model.Notification;
 import com.sichrplace.backend.repository.ApartmentRepository;
-import com.sichrplace.backend.repository.ApartmentReviewRepository;
+import com.sichrplace.backend.repository.ReviewRepository;
 import com.sichrplace.backend.repository.ConversationRepository;
 import com.sichrplace.backend.repository.UserRepository;
 import com.sichrplace.backend.repository.ViewingRequestRepository;
@@ -28,7 +27,7 @@ public class AdminServiceImpl implements AdminService {
     private final UserRepository userRepository;
     private final ApartmentRepository apartmentRepository;
     private final ViewingRequestRepository viewingRequestRepository;
-    private final ApartmentReviewRepository reviewRepository;
+    private final ReviewRepository reviewRepository;
     private final ConversationRepository conversationRepository;
     private final NotificationService notificationService;
 
@@ -38,8 +37,7 @@ public class AdminServiceImpl implements AdminService {
         long totalUsers = userRepository.count();
         long totalApartments = apartmentRepository.count();
         long totalViewingRequests = viewingRequestRepository.count();
-        long pendingReviews = reviewRepository.findByStatus(
-                ApartmentReview.ReviewStatus.PENDING, Pageable.unpaged()).getTotalElements();
+        long pendingReviews = reviewRepository.countByIsPublishedFalse();
         long totalConversations = conversationRepository.count();
 
         return AdminDashboardDto.builder()
@@ -80,7 +78,6 @@ public class AdminServiceImpl implements AdminService {
                 Notification.NotificationType.ACCOUNT_UPDATE,
                 "Role Updated",
                 "Your account role has been updated to " + newRole.name() + ".",
-                Notification.NotificationPriority.HIGH,
                 "/profile"
         );
 
@@ -111,7 +108,6 @@ public class AdminServiceImpl implements AdminService {
                     "Account Suspended",
                     "Your account has been suspended. Reason: " +
                             (request.getReason() != null ? request.getReason() : "No reason provided"),
-                    Notification.NotificationPriority.URGENT,
                     null
             );
         }

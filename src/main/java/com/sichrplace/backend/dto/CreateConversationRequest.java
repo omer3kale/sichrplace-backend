@@ -1,6 +1,5 @@
 package com.sichrplace.backend.dto;
 
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -14,11 +13,12 @@ import lombok.NoArgsConstructor;
 @Builder
 public class CreateConversationRequest {
 
-    @NotNull(message = "Participant ID is required")
-    private Long participantId;
+    @NotNull(message = "Landlord ID is required")
+    private Long landlordId;
 
+    @NotNull(message = "Apartment ID is required")
     private Long apartmentId;
 
-    @Size(max = 5000, message = "Message must not exceed 5000 characters")
+    @Size(max = 2000, message = "Initial message must not exceed 2000 characters")
     private String initialMessage;
 }

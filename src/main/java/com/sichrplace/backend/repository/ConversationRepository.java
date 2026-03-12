@@ -14,28 +14,19 @@ import java.util.Optional;
 public interface ConversationRepository extends JpaRepository<Conversation, Long> {
 
     @Query("SELECT c FROM Conversation c WHERE " +
-            "(c.participant1.id = :userId OR c.participant2.id = :userId) " +
+            "(c.tenant.id = :userId OR c.landlord.id = :userId) " +
             "ORDER BY COALESCE(c.lastMessageAt, c.createdAt) DESC")
     Page<Conversation> findByParticipant(@Param("userId") Long userId, Pageable pageable);
 
     @Query("SELECT c FROM Conversation c WHERE " +
-            "c.apartment.id = :apartmentId AND (" +
-            "(c.participant1.id = :user1 AND c.participant2.id = :user2) OR " +
-            "(c.participant1.id = :user2 AND c.participant2.id = :user1))")
-    Optional<Conversation> findByApartmentAndParticipants(
+            "c.apartment.id = :apartmentId AND " +
+            "c.tenant.id = :tenantId AND c.landlord.id = :landlordId")
+    Optional<Conversation> findByTenantIdAndLandlordIdAndApartmentId(
             @Param("apartmentId") Long apartmentId,
-            @Param("user1") Long user1,
-            @Param("user2") Long user2);
-
-    @Query("SELECT c FROM Conversation c WHERE " +
-            "c.apartment IS NULL AND (" +
-            "(c.participant1.id = :user1 AND c.participant2.id = :user2) OR " +
-            "(c.participant1.id = :user2 AND c.participant2.id = :user1))")
-    Optional<Conversation> findDirectConversation(
-            @Param("user1") Long user1,
-            @Param("user2") Long user2);
+            @Param("tenantId") Long tenantId,
+            @Param("landlordId") Long landlordId);
 
     @Query("SELECT COUNT(c) FROM Conversation c WHERE " +
-            "c.participant1.id = :userId OR c.participant2.id = :userId")
+            "c.tenant.id = :userId OR c.landlord.id = :userId")
     long countByParticipant(@Param("userId") Long userId);
 }

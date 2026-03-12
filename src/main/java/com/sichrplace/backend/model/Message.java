@@ -3,9 +3,10 @@ package com.sichrplace.backend.model;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "messages", indexes = {
@@ -32,42 +33,37 @@ public class Message {
     @JoinColumn(name = "sender_id", nullable = false)
     private User sender;
 
-    @Column(columnDefinition = "TEXT", nullable = false)
+    @Column(name = "content", length = 2000, nullable = false)
     private String content;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "message_type", nullable = false, length = 20)
+    @Column(name = "message_type", length = 20, nullable = false)
     @Builder.Default
     private MessageType messageType = MessageType.TEXT;
 
-    @Column(name = "read_by_recipient")
+    @Column(name = "attachment_url", length = 2048)
+    private String attachmentUrl;
+
+    @Column(name = "is_read", nullable = false)
     @Builder.Default
-    private Boolean readByRecipient = false;
+    private Boolean isRead = false;
 
-    @Column(name = "read_at")
-    private Instant readAt;
-
-    @Column(name = "file_url")
-    private String fileUrl;
-
-    @Column(name = "file_name")
-    private String fileName;
-
-    @Column(name = "file_size")
-    private Integer fileSize;
-
-    @Column(name = "is_deleted")
+    @Column(name = "is_edited", nullable = false)
     @Builder.Default
-    private Boolean isDeleted = false;
+    private Boolean isEdited = false;
 
     @Column(name = "edited_at")
-    private Instant editedAt;
+    private LocalDateTime editedAt;
 
     @CreatedDate
-    @Column(name = "created_at", updatable = false)
-    private Instant createdAt;
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @LastModifiedDate
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
 
     public enum MessageType {
-        TEXT, IMAGE, FILE, SYSTEM
+        TEXT, FILE, SYSTEM
     }
 }

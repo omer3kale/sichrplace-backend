@@ -21,8 +21,6 @@ public interface ConversationService {
 
     MessageDto editMessage(Long userId, Long messageId, String newContent);
 
-    void deleteMessage(Long userId, Long messageId);
-
     int markConversationAsRead(Long userId, Long conversationId);
 
     long getTotalUnreadCount(Long userId);
