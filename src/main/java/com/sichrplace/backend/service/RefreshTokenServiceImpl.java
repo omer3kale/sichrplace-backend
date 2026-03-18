@@ -8,7 +8,6 @@ import com.sichrplace.backend.repository.AuthIncidentRepository;
 import com.sichrplace.backend.repository.RefreshTokenRepository;
 import com.sichrplace.backend.repository.UserRepository;
 import com.sichrplace.backend.security.JwtTokenProvider;
-import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -26,6 +25,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Transactional
+@SuppressWarnings("null")
 public class RefreshTokenServiceImpl implements RefreshTokenService {
 
     /** Maximum number of concurrently active sessions per user. */
@@ -35,7 +35,6 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     private final UserRepository userRepository;
     private final JwtTokenProvider jwtTokenProvider;
     private final AuthIncidentRepository authIncidentRepository;
-    private final MeterRegistry meterRegistry;
 
     @Override
     public RefreshToken createRefreshToken(User user, String rawToken) {
@@ -144,7 +143,6 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
                 .occurredAt(Instant.now())
                 .build();
         authIncidentRepository.save(incident);
-        meterRegistry.counter("auth.refresh.failures", "reason", reason).increment();
         log.warn("Auth incident recorded userId={} reason={}", userId, reason);
     }
 

@@ -76,26 +76,52 @@ public class SecurityConfig {
                         })
                 )
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/forgot-password").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/reset-password").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/refresh").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/logout").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/auth/users/**").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/apartments/**").permitAll()
+                        // ═══════════════════════════════════════════════════════════
+                        // ROOT & STATIC - Must be first (highest priority)
+                        // ═══════════════════════════════════════════════════════════
+                        .requestMatchers("/", "/index.html", "/favicon.ico").permitAll()
+                        .requestMatchers("/static/**", "/assets/**", "/img/**").permitAll()
+                        // React SPA routes - forward to index.html by SpaController
+                        .requestMatchers("/apartments", "/apartments/**", 
+                                "/login", "/register", "/chat/**", "/bookings/**", 
+                                "/favorites/**", "/listings/**", "/profile/**", "/search/**"
+                        ).permitAll()
+                        
+                        // ═══════════════════════════════════════════════════════════
+                        // PUBLIC API ENDPOINTS
+                        // ═══════════════════════════════════════════════════════════
+                        .requestMatchers(HttpMethod.GET, "/api/apartments", "/api/apartments/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/reviews/apartment/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
-                        .requestMatchers(
-                                "/swagger-ui/**",
-                                "/swagger-ui.html",
-                                "/v3/api-docs/**",
-                                "/v3/api-docs"
+                        
+                        // ═══════════════════════════════════════════════════════════
+                        // AUTH ENDPOINTS
+                        // ═══════════════════════════════════════════════════════════
+                        .requestMatchers(HttpMethod.POST, "/api/auth/register", 
+                                "/api/auth/login", "/api/auth/refresh", "/api/auth/logout",
+                                "/api/auth/forgot-password", "/api/auth/reset-password"
+                        ).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/users/**").authenticated()
+                        
+                        // ═══════════════════════════════════════════════════════════
+                        // DEBUG & DOCS (Dev only)
+                        // ═══════════════════════════════════════════════════════════
+                        .requestMatchers("/api/debug/**").permitAll()
+                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", 
+                                "/v3/api-docs/**", "/v3/api-docs"
                         ).access((authentication, context) -> {
                             boolean isProd = Arrays.asList(environment.getActiveProfiles()).contains("prod");
                             return new org.springframework.security.authorization.AuthorizationDecision(!isProd);
                         })
+                        
+                        // ═══════════════════════════════════════════════════════════
+                        // ADMIN ENDPOINTS
+                        // ═══════════════════════════════════════════════════════════
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        
+                        // ═══════════════════════════════════════════════════════════
+                        // DEFAULT: All other requests require authentication
+                        // ═══════════════════════════════════════════════════════════
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

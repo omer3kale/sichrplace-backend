@@ -28,6 +28,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 import CreateListingPage from './pages/CreateListingPage';
 import ApartmentsPage from './pages/ApartmentsPage';
+import ApartmentDetailPage from './pages/ApartmentDetailPage';
 
 function LandingPage() {
   return (
@@ -106,10 +107,11 @@ function LandingPage() {
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter basename="/sichrplace-react">
+      <BrowserRouter basename="/">
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/apartments" element={<ApartmentsPage />} />
+        <Route path="/apartments/:id" element={<ApartmentDetailPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />

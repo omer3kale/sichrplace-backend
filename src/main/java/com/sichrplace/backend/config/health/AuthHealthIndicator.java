@@ -2,23 +2,21 @@ package com.sichrplace.backend.config.health;
 
 import com.sichrplace.backend.repository.RefreshTokenRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.actuate.health.Health;
-import org.springframework.boot.actuate.health.HealthIndicator;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
 /**
- * Custom Actuator health indicator for the auth subsystem (spec item 4.1).
+ * Auth subsystem health checker (simplified, no Spring Boot Actuate dependency).
  *
- * Reports DOWN when any of the following are true:
- *  - The configured JWT secret is shorter than 32 characters (weak key).
- *  - The refresh-token repository is unreachable (DB connectivity check).
- *
- * Visible at GET /actuator/health/auth (requires management.health.components.auth.enabled=true).
+ * Provides health status for:
+ *  - JWT secret strength check
+ *  - Database connectivity
  */
-@Component("auth")
+@Slf4j
+@Service
 @RequiredArgsConstructor
-public class AuthHealthIndicator implements HealthIndicator {
+public class AuthHealthIndicator {
 
     private final RefreshTokenRepository refreshTokenRepository;
 
@@ -27,26 +25,24 @@ public class AuthHealthIndicator implements HealthIndicator {
 
     private static final int MIN_SECRET_LENGTH = 32;
 
-    @Override
-    public Health health() {
-        // 1. JWT secret strength check — do not log or expose the value.
+    /**
+     * Returns true if auth subsystem is healthy.
+     */
+    public boolean isHealthy() {
+        // 1. JWT secret strength check
         if (jwtSecret == null || jwtSecret.length() < MIN_SECRET_LENGTH) {
-            return Health.down()
-                    .withDetail("reason", "JWT secret is absent or too short (< " + MIN_SECRET_LENGTH + " chars)")
-                    .build();
+            log.warn("Auth health check failed: JWT secret is absent or too short");
+            return false;
         }
 
-        // 2. Database connectivity check via a lightweight count query.
+        // 2. Database connectivity check
         try {
             long activeSessions = refreshTokenRepository.count();
-            return Health.up()
-                    .withDetail("activeSessions", activeSessions)
-                    .build();
+            log.debug("Auth health check passed: JWT valid, DB reachable, {} active sessions", activeSessions);
+            return true;
         } catch (Exception ex) {
-            return Health.down()
-                    .withDetail("reason", "Refresh token repository unreachable")
-                    .withDetail("error", ex.getMessage())
-                    .build();
+            log.warn("Auth health check failed: Refresh token repository unreachable", ex);
+            return false;
         }
     }
 }

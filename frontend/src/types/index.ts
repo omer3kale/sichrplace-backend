@@ -18,7 +18,7 @@ export type { AdminStatCard } from '../data/adminStats';
 export type { AdminGdprStatCard } from '../data/adminGdprStats';
 export type { AdminGdprRequestRow } from '../data/adminGdprRequests';
 export type { AdminEmailCampaignRow } from '../data/adminEmailCampaigns';
-export type { ApartmentSummary, ApartmentSearchFilters, PagedApartmentSummary, PropertyType, TimeslotType } from './domain';
+export type { ApartmentSummary, ApartmentDetail, ApartmentSearchFilters, PagedApartmentSummary, PropertyType, TimeslotType } from './domain';
 export { PROPERTY_TYPE_LABELS } from './domain';
 export type { AdminPerformanceMetric } from '../data/adminPerformanceMetrics';
 export type { AdminIncidentRow } from '../data/adminIncidents';

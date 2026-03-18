@@ -299,6 +299,98 @@ export type PaymentStatus =
   | 'REFUNDED'         // full or partial refund confirmed by webhook
   | 'FAILED';          // declined or processing error
 
+// ─────────────────────────────────────────────────────────────────────────────
+// ApartmentDetail — full apartment details returned by GET /api/apartments/{id}
+// Maps 1:1 to ApartmentDto.java after fields are added.
+// All fields are required for the detail page except marked optional.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface ApartmentDetail {
+  // Identity & ownership
+  id: number;
+  ownerId: number;
+  ownerName: string;
+
+  // Core listing info
+  title: string;
+  description: string;
+  areaDescription?: string; // optional
+
+  // Address
+  streetName: string;
+  houseNumber: string;
+  city: string;
+  postalCode: string;
+  stateName?: string;
+  country: string;
+
+  // Pricing (German model)
+  coldRent: number;
+  warmUtilities: number;
+  coldUtilities: number;
+  totalRent: number;
+  deposit: number;
+  additionalCosts?: number;
+
+  // Property classification
+  propertyType: PropertyType;
+
+  // Physical
+  rooms: number;
+  size: number; // m²
+  singleBeds: number;
+  doubleBeds: number;
+  maxPersons: number;
+  floor?: number;
+  totalFloors?: number;
+
+  // Features
+  furnished: boolean;
+  petsAllowed: boolean;
+  smokingAllowed: boolean;
+  parkingAvailable: boolean;
+  balcony: boolean;
+  elevator: boolean;
+  wheelchairAccessible: boolean;
+
+  // Amenities (boolean flags)
+  wifi: boolean;
+  washingMachine: boolean;
+  dryer: boolean;
+  dishwasher: boolean;
+  tv: boolean;
+  kitchen: boolean;
+  airConditioning: boolean;
+  heating: boolean;
+  privateBathroom: boolean;
+  cleaningService: boolean;
+  tvFee: boolean;
+
+  // Stay rules
+  minStayDays: number;
+  timeslotType: 'FIXED' | 'FLEXIBLE';
+  noticePeriodDays: number;
+  paymentDueDay: number;
+  isExchangeOffer: boolean;
+
+  // Availability
+  availableFromAt: string; // ISO-8601
+  availableUntilAt: string | null;
+  status: 'AVAILABLE' | 'PENDING' | 'RENTED' | 'ARCHIVED';
+
+  // Media
+  imageUrls: string; // JSON string — must parse on client side
+  virtualTourUrl?: string;
+
+  // Energy & certificates
+  energyEfficiencyClass?: string;
+  energyCertificateType?: string;
+
+  // Audit
+  createdAt: string; // ISO-8601
+  updatedAt: string; // ISO-8601
+}
+
 /** Category of the payment. Matches Java PaymentType enum. */
 export type PaymentType =
   | 'VIEWING_FEE'   // one-time fee to schedule a property viewing

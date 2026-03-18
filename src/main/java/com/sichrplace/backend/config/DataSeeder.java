@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
 /**
  * Seeds the database with synthetic "workplace" data on first startup.
  * <p>
- * Active only when the {@code beta-mssql} or {@code local-mssql} profile is set.
+ * Active only when the {@code beta-mssql}, {@code local-mssql}, or {@code h2} profile is set.
  * The runner checks whether the {@code users} table is empty — if it already
  * contains rows, seeding is skipped (idempotent).
  * <p>
@@ -28,7 +28,7 @@ import java.time.LocalDateTime;
  * profiles, so it can never accidentally run against the real database.
  */
 @Component
-@Profile({"beta-mssql", "local-mssql"})
+@Profile({"beta-mssql", "local-mssql", "h2"})
 @Order(1)
 @RequiredArgsConstructor
 @Slf4j

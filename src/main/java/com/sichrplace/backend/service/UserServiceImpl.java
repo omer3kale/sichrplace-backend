@@ -39,6 +39,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Transactional
+@SuppressWarnings("null")
 public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
@@ -54,6 +55,7 @@ public class UserServiceImpl implements UserService {
     private int maxActiveResetTokens;
 
     @Override
+    @SuppressWarnings("null")
     public UserAuthDto register(String email, String password, String firstName, String lastName, User.UserRole role) {
         log.info("Registration attempt for email={}", email);
 
@@ -153,6 +155,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
+    @SuppressWarnings("null")
     public UserDto getUserById(Long id) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
