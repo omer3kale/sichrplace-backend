@@ -3,10 +3,10 @@ package com.sichrplace.backend.service;
 import com.sichrplace.backend.dto.CreatePaymentRequest;
 import com.sichrplace.backend.dto.PaymentDto;
 import com.sichrplace.backend.model.Apartment;
-import com.sichrplace.backend.model.BookingApplication;
+import com.sichrplace.backend.model.BookingRequest;
 import com.sichrplace.backend.model.Payment;
 import com.sichrplace.backend.model.User;
-import com.sichrplace.backend.repository.BookingApplicationRepository;
+import com.sichrplace.backend.repository.BookingRequestRepository;
 import com.sichrplace.backend.repository.PaymentRepository;
 import com.sichrplace.backend.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,7 +22,6 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -34,7 +33,7 @@ import static org.mockito.Mockito.*;
 class PaymentServiceTest {
 
     @Mock private PaymentRepository paymentRepository;
-    @Mock private BookingApplicationRepository bookingApplicationRepository;
+    @Mock private BookingRequestRepository bookingRequestRepository;
     @Mock private UserRepository userRepository;
 
     @InjectMocks private PaymentServiceImpl paymentService;
@@ -43,7 +42,7 @@ class PaymentServiceTest {
     private User tenant;
     private User admin;
     private Apartment apartment;
-    private BookingApplication approvedBooking;
+    private BookingRequest approvedBooking;
 
     @BeforeEach
     void setUp() {
@@ -71,13 +70,13 @@ class PaymentServiceTest {
                 .deposit(new BigDecimal("1000")).availableFromAt(Instant.now())
                 .status(Apartment.ApartmentStatus.AVAILABLE).build();
 
-        approvedBooking = BookingApplication.builder()
+        approvedBooking = BookingRequest.builder()
                 .id(10L).apartment(apartment).tenant(tenant)
                 .preferredMoveInDate(LocalDate.of(2026, 3, 1))
                 .reason("Study semester").habits("Non-smoker")
                 .occupation("Student").monthlyIncome(new BigDecimal("1200"))
                 .netMonthlyIncome(new BigDecimal("1200")).payer("SELF")
-                .status(BookingApplication.BookingApplicationStatus.APPROVED)
+                .status(BookingRequest.BookingRequestStatus.APPROVED)
                 .build();
     }
 
@@ -124,7 +123,7 @@ class PaymentServiceTest {
         @DisplayName("creates payment with fee deduction for APPROVED booking")
         void happyPath() {
             when(userRepository.findById(2L)).thenReturn(Optional.of(tenant));
-            when(bookingApplicationRepository.findById(10L)).thenReturn(Optional.of(approvedBooking));
+            when(bookingRequestRepository.findById(10L)).thenReturn(Optional.of(approvedBooking));
             when(paymentRepository.existsByBookingIdAndPaymentTypeAndStatus(
                     eq(10L), eq(Payment.PaymentType.DEPOSIT), eq(Payment.PaymentStatus.COMPLETED)))
                     .thenReturn(false);
@@ -149,9 +148,9 @@ class PaymentServiceTest {
         @Test
         @DisplayName("rejects payment when booking is not APPROVED")
         void bookingNotApproved() {
-            approvedBooking.setStatus(BookingApplication.BookingApplicationStatus.SUBMITTED);
+            approvedBooking.setStatus(BookingRequest.BookingRequestStatus.SUBMITTED);
             when(userRepository.findById(2L)).thenReturn(Optional.of(tenant));
-            when(bookingApplicationRepository.findById(10L)).thenReturn(Optional.of(approvedBooking));
+            when(bookingRequestRepository.findById(10L)).thenReturn(Optional.of(approvedBooking));
 
             assertThrows(IllegalStateException.class,
                     () -> paymentService.createPayment(2L, depositRequest()));
@@ -162,7 +161,7 @@ class PaymentServiceTest {
         @DisplayName("rejects payment when user is not the booking tenant")
         void notBookingTenant() {
             when(userRepository.findById(99L)).thenReturn(Optional.of(admin));
-            when(bookingApplicationRepository.findById(10L)).thenReturn(Optional.of(approvedBooking));
+            when(bookingRequestRepository.findById(10L)).thenReturn(Optional.of(approvedBooking));
 
             assertThrows(SecurityException.class,
                     () -> paymentService.createPayment(99L, depositRequest()));

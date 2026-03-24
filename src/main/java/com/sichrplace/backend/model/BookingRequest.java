@@ -11,18 +11,21 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "booking_applications", indexes = {
-        @Index(name = "idx_ba_tenant", columnList = "tenant_id"),
-        @Index(name = "idx_ba_apartment", columnList = "apartment_id"),
-        @Index(name = "idx_ba_status", columnList = "status"),
-        @Index(name = "idx_ba_created_at", columnList = "created_at")
+@Table(name = "booking_requests", indexes = {
+    @Index(name = "idx_br_tenant", columnList = "tenant_id"),
+    @Index(name = "idx_br_apartment", columnList = "apartment_id"),
+    @Index(name = "idx_br_status", columnList = "status"),
+    @Index(name = "idx_br_created_at", columnList = "created_at")
 })
 @EntityListeners(AuditingEntityListener.class)
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class BookingApplication {
+public class BookingRequest {
+    @Column(name = "student", nullable = false)
+    @Builder.Default
+    private Boolean student = false;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -67,7 +70,7 @@ public class BookingApplication {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
-    private BookingApplicationStatus status;
+    private BookingRequestStatus status;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "screening_status", length = 20)
@@ -96,7 +99,7 @@ public class BookingApplication {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
-    public enum BookingApplicationStatus {
+    public enum BookingRequestStatus {
         SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED, WITHDRAWN
     }
 

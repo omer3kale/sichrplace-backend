@@ -1,11 +1,11 @@
 package com.sichrplace.backend.controller;
 
 import com.sichrplace.backend.dto.ApiErrorResponse;
-import com.sichrplace.backend.dto.BookingApplicationDto;
-import com.sichrplace.backend.dto.CreateBookingApplicationRequest;
+import com.sichrplace.backend.dto.BookingRequestDto;
+import com.sichrplace.backend.dto.CreateBookingRequestRequest;
 import com.sichrplace.backend.dto.DeclineRequest;
-import com.sichrplace.backend.model.BookingApplication;
-import com.sichrplace.backend.service.BookingApplicationService;
+import com.sichrplace.backend.model.BookingRequest;
+import com.sichrplace.backend.service.BookingRequestService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -27,13 +27,13 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/booking-applications")
+@RequestMapping("/api/booking-requests")
 @RequiredArgsConstructor
-@Tag(name = "Booking Applications", description = "Tenant booking application operations")
+@Tag(name = "Booking Requests", description = "Tenant booking request operations")
 @SecurityRequirement(name = "bearerAuth")
-public class BookingApplicationController {
+public class BookingRequestController {
 
-    private final BookingApplicationService bookingApplicationService;
+        private final BookingRequestService bookingRequestService;
 
     private Long getCurrentUserId() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -50,10 +50,10 @@ public class BookingApplicationController {
             @ApiResponse(responseCode = "401", description = "Not authenticated",
                     content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
-    public ResponseEntity<BookingApplicationDto> createApplication(
-            @Valid @RequestBody CreateBookingApplicationRequest request) {
-        BookingApplicationDto response =
-                bookingApplicationService.createApplication(getCurrentUserId(), request);
+    public ResponseEntity<BookingRequestDto> createRequest(
+            @Valid @RequestBody CreateBookingRequestRequest request) {
+        BookingRequestDto response =
+                bookingRequestService.createRequest(getCurrentUserId(), request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -67,10 +67,10 @@ public class BookingApplicationController {
             @ApiResponse(responseCode = "404", description = "Not found",
                     content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
-    public ResponseEntity<BookingApplicationDto> getApplicationById(@PathVariable Long id) {
-        BookingApplicationDto response =
-                bookingApplicationService.getApplicationById(id, getCurrentUserId());
-        return ResponseEntity.ok(response);
+        public ResponseEntity<BookingRequestDto> getRequestById(@PathVariable Long id) {
+                BookingRequestDto response =
+                                bookingRequestService.getRequestById(id, getCurrentUserId());
+                return ResponseEntity.ok(response);
     }
 
     @GetMapping("/my")
@@ -81,10 +81,10 @@ public class BookingApplicationController {
             @ApiResponse(responseCode = "401", description = "Not authenticated",
                     content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
-    public ResponseEntity<List<BookingApplicationDto>> getMyApplications() {
-        List<BookingApplicationDto> response =
-                bookingApplicationService.getApplicationsByTenant(getCurrentUserId());
-        return ResponseEntity.ok(response);
+        public ResponseEntity<List<BookingRequestDto>> getMyRequests() {
+                List<BookingRequestDto> response =
+                                bookingRequestService.getRequestsByTenant(getCurrentUserId());
+                return ResponseEntity.ok(response);
     }
 
     @GetMapping("/my/paged")
@@ -95,13 +95,13 @@ public class BookingApplicationController {
             @ApiResponse(responseCode = "401", description = "Not authenticated",
                     content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
-    public ResponseEntity<Page<BookingApplicationDto>> getMyApplicationsPaged(
+    public ResponseEntity<Page<BookingRequestDto>> getMyRequestsPaged(
             @RequestParam(defaultValue = "SUBMITTED") String status,
             Pageable pageable) {
-        BookingApplication.BookingApplicationStatus statusEnum =
-                BookingApplication.BookingApplicationStatus.valueOf(status.toUpperCase());
-        Page<BookingApplicationDto> response =
-                bookingApplicationService.getApplicationsByTenantPaged(
+        BookingRequest.BookingRequestStatus statusEnum =
+                BookingRequest.BookingRequestStatus.valueOf(status.toUpperCase());
+        Page<BookingRequestDto> response =
+                bookingRequestService.getRequestsByTenantPaged(
                         getCurrentUserId(), statusEnum, pageable);
         return ResponseEntity.ok(response);
     }
@@ -114,10 +114,10 @@ public class BookingApplicationController {
             @ApiResponse(responseCode = "403", description = "Not the apartment owner",
                     content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
-    public ResponseEntity<List<BookingApplicationDto>> getApplicationsByApartment(
+    public ResponseEntity<List<BookingRequestDto>> getRequestsByApartment(
             @PathVariable Long apartmentId) {
-        List<BookingApplicationDto> response =
-                bookingApplicationService.getApplicationsByApartment(apartmentId, getCurrentUserId());
+        List<BookingRequestDto> response =
+                bookingRequestService.getRequestsByApartment(apartmentId, getCurrentUserId());
         return ResponseEntity.ok(response);
     }
 
@@ -125,8 +125,8 @@ public class BookingApplicationController {
     @PreAuthorize("hasRole('LANDLORD') or hasRole('ADMIN')")
     @Operation(summary = "Get all booking applications for the current landlord's apartments")
     @ApiResponse(responseCode = "200", description = "List of applications across all owned apartments")
-    public ResponseEntity<List<BookingApplicationDto>> getApplicationsByOwner() {
-        return ResponseEntity.ok(bookingApplicationService.getApplicationsByOwner(getCurrentUserId()));
+        public ResponseEntity<List<BookingRequestDto>> getRequestsByOwner() {
+                return ResponseEntity.ok(bookingRequestService.getRequestsByOwner(getCurrentUserId()));
     }
 
     @PutMapping("/{id}/approve")
@@ -139,10 +139,10 @@ public class BookingApplicationController {
             @ApiResponse(responseCode = "409", description = "Invalid state transition",
                     content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
-    public ResponseEntity<BookingApplicationDto> approveApplication(@PathVariable Long id) {
-        BookingApplicationDto response =
-                bookingApplicationService.approveApplication(id, getCurrentUserId());
-        return ResponseEntity.ok(response);
+        public ResponseEntity<BookingRequestDto> approveRequest(@PathVariable Long id) {
+                BookingRequestDto response =
+                                bookingRequestService.approveRequest(id, getCurrentUserId());
+                return ResponseEntity.ok(response);
     }
 
     @PutMapping("/{id}/reject")
@@ -155,11 +155,11 @@ public class BookingApplicationController {
             @ApiResponse(responseCode = "409", description = "Invalid state transition",
                     content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
-    public ResponseEntity<BookingApplicationDto> rejectApplication(
+    public ResponseEntity<BookingRequestDto> rejectRequest(
             @PathVariable Long id,
             @Valid @RequestBody DeclineRequest request) {
-        BookingApplicationDto response =
-                bookingApplicationService.rejectApplication(id, getCurrentUserId(), request.getReason());
+        BookingRequestDto response =
+                bookingRequestService.rejectRequest(id, getCurrentUserId(), request.getReason());
         return ResponseEntity.ok(response);
     }
 
@@ -173,8 +173,8 @@ public class BookingApplicationController {
             @ApiResponse(responseCode = "409", description = "Invalid state transition",
                     content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     })
-    public ResponseEntity<Void> withdrawApplication(@PathVariable Long id) {
-        bookingApplicationService.withdrawApplication(id, getCurrentUserId());
-        return ResponseEntity.noContent().build();
+        public ResponseEntity<Void> withdrawRequest(@PathVariable Long id) {
+                bookingRequestService.withdrawRequest(id, getCurrentUserId());
+                return ResponseEntity.noContent().build();
     }
 }

@@ -2,10 +2,10 @@ package com.sichrplace.backend.service;
 
 import com.sichrplace.backend.dto.CreatePaymentRequest;
 import com.sichrplace.backend.dto.PaymentDto;
-import com.sichrplace.backend.model.BookingApplication;
+import com.sichrplace.backend.model.BookingRequest;
 import com.sichrplace.backend.model.Payment;
 import com.sichrplace.backend.model.User;
-import com.sichrplace.backend.repository.BookingApplicationRepository;
+import com.sichrplace.backend.repository.BookingRequestRepository;
 import com.sichrplace.backend.repository.PaymentRepository;
 import com.sichrplace.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +28,7 @@ public class PaymentServiceImpl implements PaymentService {
     private static final BigDecimal PLATFORM_FEE_RATE = new BigDecimal("0.029");
 
     private final PaymentRepository paymentRepository;
-    private final BookingApplicationRepository bookingApplicationRepository;
+        private final BookingRequestRepository bookingRequestRepository;
     private final UserRepository userRepository;
 
     @Override
@@ -36,14 +36,14 @@ public class PaymentServiceImpl implements PaymentService {
         User payer = userRepository.findById(payerId)
                 .orElseThrow(() -> new IllegalArgumentException("Payer not found"));
 
-        BookingApplication booking = bookingApplicationRepository.findById(request.getBookingId())
+        BookingRequest booking = bookingRequestRepository.findById(request.getBookingId())
                 .orElseThrow(() -> new IllegalArgumentException("Booking application not found"));
 
         if (!booking.getTenant().getId().equals(payerId)) {
             throw new SecurityException("Only the booking tenant can initiate a payment");
         }
 
-        if (booking.getStatus() != BookingApplication.BookingApplicationStatus.APPROVED) {
+        if (booking.getStatus() != BookingRequest.BookingRequestStatus.APPROVED) {
             throw new IllegalStateException("Payments can only be created for APPROVED bookings (current: "
                     + booking.getStatus() + ")");
         }
@@ -105,7 +105,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional(readOnly = true)
     public List<PaymentDto> getPaymentsByBooking(Long bookingId, Long userId) {
-        BookingApplication booking = bookingApplicationRepository.findById(bookingId)
+        BookingRequest booking = bookingRequestRepository.findById(bookingId)
                 .orElseThrow(() -> new IllegalArgumentException("Booking application not found"));
 
         boolean isTenant = booking.getTenant().getId().equals(userId);

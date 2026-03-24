@@ -2,7 +2,7 @@ package com.sichrplace.backend.dto;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.sichrplace.backend.model.BookingApplication;
+import com.sichrplace.backend.model.BookingRequest;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -17,7 +17,8 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class BookingApplicationDto {
+public class BookingRequestDto {
+    private Boolean student;
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -45,7 +46,7 @@ public class BookingApplicationDto {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
-    public static BookingApplicationDto fromEntity(BookingApplication app) {
+    public static BookingRequestDto fromEntity(BookingRequest app) {
         String tenantName = app.getTenant().getFirstName()
                 + " " + app.getTenant().getLastName();
 
@@ -58,30 +59,31 @@ public class BookingApplicationDto {
             docs = List.of();
         }
 
-        return BookingApplicationDto.builder()
-                .id(app.getId())
-                .apartmentId(app.getApartment().getId())
-                .apartmentTitle(app.getApartment().getTitle())
-                .apartmentCity(app.getApartment().getCity())
-                .tenantId(app.getTenant().getId())
-                .tenantName(tenantName)
-                .preferredMoveInDate(app.getPreferredMoveInDate())
-                .preferredMoveOutDate(app.getPreferredMoveOutDate())
-                .reason(app.getReason())
-                .habits(app.getHabits())
-                .occupation(app.getOccupation())
-                .monthlyIncome(app.getMonthlyIncome())
-                .netMonthlyIncome(app.getNetMonthlyIncome())
-                .payer(app.getPayer())
-                .documentUrls(docs)
-                .status(app.getStatus().name())
-                .screeningStatus(app.getScreeningStatus() != null ? app.getScreeningStatus().name() : null)
-                .screeningScore(app.getScreeningScore())
-                .affordabilityRatio(app.getAffordabilityRatio())
-                .reviewedAt(app.getReviewedAt())
-                .rejectionReason(app.getRejectionReason())
-                .createdAt(app.getCreatedAt())
-                .updatedAt(app.getUpdatedAt())
-                .build();
+        return BookingRequestDto.builder()
+            .id(app.getId())
+            .apartmentId(app.getApartment().getId())
+            .apartmentTitle(app.getApartment().getTitle())
+            .apartmentCity(app.getApartment().getCity())
+            .tenantId(app.getTenant().getId())
+            .tenantName(tenantName)
+            .preferredMoveInDate(app.getPreferredMoveInDate())
+            .preferredMoveOutDate(app.getPreferredMoveOutDate())
+            .reason(app.getReason())
+            .habits(app.getHabits())
+            .occupation(app.getOccupation())
+            .monthlyIncome(app.getMonthlyIncome())
+            .netMonthlyIncome(app.getNetMonthlyIncome())
+            .payer(app.getPayer())
+            .documentUrls(docs)
+            .status(app.getStatus().name())
+            .screeningStatus(app.getScreeningStatus() != null ? app.getScreeningStatus().name() : null)
+            .screeningScore(app.getScreeningScore())
+            .affordabilityRatio(app.getAffordabilityRatio())
+            .reviewedAt(app.getReviewedAt())
+            .rejectionReason(app.getRejectionReason())
+            .createdAt(app.getCreatedAt())
+            .updatedAt(app.getUpdatedAt())
+            .student(app.getStudent())
+            .build();
     }
 }

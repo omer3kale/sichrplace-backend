@@ -20,6 +20,12 @@ import java.time.Instant;
 @AllArgsConstructor
 @Builder
 public class User {
+    @Column(name = "is_student", nullable = false)
+    @Builder.Default
+    private Boolean isStudent = false;
+
+    @Column(name = "institution_name", length = 200)
+    private String institutionName;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

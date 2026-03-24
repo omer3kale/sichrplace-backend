@@ -14,7 +14,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class CreateBookingApplicationRequest {
+public class CreateBookingRequestRequest {
 
     @NotNull(message = "Apartment ID is required")
     private Long apartmentId;
